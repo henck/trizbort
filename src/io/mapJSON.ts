@@ -25,8 +25,10 @@ export class MapJSON {
         return this._dockEnd.id; 
       }
       if(key == '_startRoom' || key == 'startRoom') { // replace room references with IDs
-        if(this._startRoom == null) return 0;
-        return this._startRoom.id;
+        // Map keeps it in 'startRoom' (no underscore): reading this._startRoom saved every start room as 0
+        const room = this[key];
+        if(room == null) return 0;
+        return room.id;
       }
       return value;
     });

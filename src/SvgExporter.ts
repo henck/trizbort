@@ -1,5 +1,5 @@
 import { Map, Box, Room, Note, Block, Connector } from "./models";
-import { Direction, LineStyle, RoomShape, ConnectorType } from "./enums";
+import { Direction, LineStyle, RoomShape, ConnectorType, Values } from "./enums";
 import { MarkdownParser, TextSegment } from "./util/MarkdownParser";
 import { DrawContext } from "./drawing/drawContext";
 
@@ -419,6 +419,15 @@ export class SvgExporter {
     const dashArray = this.lineStyleToDashArray(room.lineStyle);
 
     parts.push(`  <g class="room">`);
+
+    // Start room / end room glow: the room's shape grown by the room margin, as the editor draws it (RoomView)
+    const glow = room.isStartRoom() ? Values.COLOR_STARTROOM : room.endroom ? Values.COLOR_ENDROOM : null;
+    if (glow) {
+      const m = Values.DIMEN_ROOM_MARGIN;
+      const grown = { x: room.x - m, y: room.y - m, width: room.width + m * 2, height: room.height + m * 2,
+                      rounding: room.rounding, shape: room.shape } as Box;
+      parts.push(`    <path d="${this.getShapePath(grown)}" fill="${glow}" stroke="none"/>`);
+    }
 
     // Fill
     parts.push(`    <path d="${path}" fill="${room.fillColor}" stroke="none"/>`);
