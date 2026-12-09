@@ -95,6 +95,13 @@ export class SvgExporter {
         if (model.x < minX) minX = model.x;
         if (model.y < minY) minY = model.y;
         if (model.x + model.width > maxX) maxX = model.x + model.width;
+        if (model instanceof Room) {
+          for (const o of this.objectLines(model)) {
+            const w = this.textWidth(o.text, o.size);
+            if (o.x + w > maxX) maxX = o.x + w;
+            if (o.y + o.size / 2 > maxY) maxY = o.y + o.size / 2;
+          }
+        }
         if (model.y + model.height > maxY) maxY = model.y + model.height;
       } else if (model instanceof Connector) {
         // Include connector endpoints
@@ -413,6 +420,22 @@ export class SvgExporter {
   //
   // Render a room to SVG.
   //
+  // The room's objects (and their contents, indented) as text lines, placed as RoomView.drawObjects does.
+  private objectLines(room: Room): { text: string, x: number, y: number, size: number }[] {
+    const size = this.map.settings.basic.fontSize * 0.68;  // smaller than the editor (RoomView.OBJECT_FONT_FACTOR 0.8)
+    const lines: { text: string, x: number, y: number, size: number }[] = [];
+    let y = room.y + room.height + 12;
+    const walk = (objs: any[], x: number) => {
+      for (const obj of objs || []) {
+        lines.push({ text: obj.name, x, y, size });
+        y += 12;
+        walk(obj.content, x + 10);
+      }
+    };
+    walk(room.objects, room.x + room.width * 0.8);
+    return lines;
+  }
+
   private renderRoom(room: Room): string {
     const parts: string[] = [];
     const path = this.getShapePath(room);
@@ -464,6 +487,16 @@ export class SvgExporter {
       const lineHeight = Math.ceil(subtitleSize) + 1;
       const sy = room.y + room.height - 5 - lineHeight / 2 - (lines - 1) * lineHeight / 2;
       parts.push(this.renderWrappedText(room.subtitle, cx, sy, room.width - margin * 2, subtitleSize, fontFamily, room.subtitleColor));
+    }
+
+    // Objects in the room: a left-aligned list below the room's bottom right, as the editor draws it (RoomView)
+    for (const o of this.objectLines(room)) {
+      let t = '';
+      for (const segment of MarkdownParser.parse(o.text)) {
+        const style = this.getSegmentStyle(segment);
+        t += style ? `<tspan${style}>${this.escapeXml(segment.text)}</tspan>` : this.escapeXml(segment.text);
+      }
+      parts.push(`    <text x="${o.x}" y="${o.y}" dominant-baseline="middle" fill="${room.nameColor}" font-size="${o.size}" font-family="${fontFamily}">${t}</text>`);
     }
 
     parts.push(`  </g>`);
