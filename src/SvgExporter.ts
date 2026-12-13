@@ -531,30 +531,10 @@ export class SvgExporter {
     const fontSize = this.map.settings.basic.fontSize;
     const fontFamily = this.map.settings.basic.fontFamily;
     const cx = note.x + note.width / 2;
-    const lineHeight = fontSize * 1.2;
+    const cy = note.y + note.height / 2;
 
-    // Split by newlines and render each line
-    const lines = note.text.split('\n');
-    const totalHeight = lines.length * lineHeight;
-    const startY = note.y + note.height / 2 - totalHeight / 2 + lineHeight / 2;
-
-    lines.forEach((line, lineIndex) => {
-      const lineY = startY + lineIndex * lineHeight;
-      const segments = MarkdownParser.parse(line);
-
-      parts.push(`    <text x="${cx}" y="${lineY}" text-anchor="middle" dominant-baseline="middle" fill="${note.textColor}" font-size="${fontSize}" font-family="${fontFamily}">`);
-
-      segments.forEach(segment => {
-        const style = this.getSegmentStyle(segment);
-        if (style) {
-          parts.push(`<tspan${style}>${this.escapeXml(segment.text)}</tspan>`);
-        } else {
-          parts.push(this.escapeXml(segment.text));
-        }
-      });
-
-      parts.push(`</text>`);
-    });
+    // Word-wrapped to the note's width, as NoteView draws it (Canvas.drawText)
+    parts.push(this.renderWrappedText(note.text, cx, cy, note.width, fontSize, fontFamily, note.textColor));
 
     parts.push(`  </g>`);
 
