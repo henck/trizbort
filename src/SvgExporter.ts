@@ -672,15 +672,18 @@ export class SvgExporter {
     const fontFamily = this.map.settings.basic.fontFamily;
     const baseSize = this.map.settings.basic.fontSize;
 
-    // Connector name label
+    // Start/end labels and the connector name share one smaller size
+    const labelSize = baseSize * 0.7;
+
+    // Connector name label: a pill sized to the smaller text
     if (conn.name) {
-      const textWidth = this.textWidth(conn.name, baseSize);
-      parts.push(`    <rect x="${pc.x - textWidth / 2 - 5}" y="${pc.y - 11}" width="${textWidth + 10}" height="20" fill="#fff" stroke="#000" stroke-width="1" rx="3"/>`);
-      parts.push(`    <text x="${pc.x}" y="${pc.y}" text-anchor="middle" dominant-baseline="middle" fill="#333" font-size="${baseSize}" font-family="${fontFamily}">${this.escapeXml(conn.name)}</text>`);
+      const textWidth = this.textWidth(conn.name, labelSize);
+      const padX = Math.round(labelSize * 0.35), h = Math.round(labelSize * 1.45);
+      parts.push(`    <rect x="${pc.x - textWidth / 2 - padX}" y="${pc.y - h / 2 - 0.5}" width="${textWidth + padX * 2}" height="${h}" fill="#fff" stroke="#000" stroke-width="1" rx="3"/>`);
+      parts.push(`    <text x="${pc.x}" y="${pc.y}" text-anchor="middle" dominant-baseline="middle" fill="#333" font-size="${labelSize}" font-family="${fontFamily}">${this.escapeXml(conn.name)}</text>`);
     }
 
     // Start and end labels (up/dn/in/out or custom), beside the line near each end
-    const labelSize = baseSize * 0.7;
     const startText = conn.startLabel ? conn.startLabel : ConnectorType.toString(conn.startType);
     const endText = conn.endLabel ? conn.endLabel : ConnectorType.toString(conn.endType);
     if (startText) {
