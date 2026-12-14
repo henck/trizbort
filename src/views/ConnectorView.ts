@@ -1,4 +1,5 @@
 import { App } from '../App'
+import { Grid } from '../Grid'
 import { View } from './View'
 import { Rect } from '../util'
 import { Room, Connector } from '../models'
@@ -18,6 +19,34 @@ export class ConnectorView extends View {
 
   getModel() {
     return this.connector;
+  }
+
+  // Positions of the connector's ends when a drag started (see save/drag).
+  private oldStartX = 0;
+  private oldStartY = 0;
+  private oldEndX = 0;
+  private oldEndY = 0;
+
+  // Remember the end positions at the start of a drag.
+  save() {
+    this.oldStartX = this.connector.startX;
+    this.oldStartY = this.connector.startY;
+    this.oldEndX = this.connector.endX;
+    this.oldEndY = this.connector.endY;
+  }
+
+  // Move the connector with a dragged selection, by (dx, dy) from where it
+  // was when save() was called. Only loose (undocked) ends move: docked ends
+  // follow their room. Positions snap to the grid, as for dragged boxes.
+  drag(dx: number, dy: number) {
+    if(!this.connector.dockStart) {
+      this.connector.startX = Grid.snap(this.oldStartX + dx);
+      this.connector.startY = Grid.snap(this.oldStartY + dy);
+    }
+    if(!this.connector.dockEnd) {
+      this.connector.endX = Grid.snap(this.oldEndX + dx);
+      this.connector.endY = Grid.snap(this.oldEndY + dy);
+    }
   }
 
   get movingSelectable(): boolean {

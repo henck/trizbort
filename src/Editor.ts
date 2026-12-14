@@ -740,7 +740,7 @@ export class Editor implements Subscriber {
       this.dragOriginX = x;
       this.dragOriginY = y;
       App.selection.get().forEach(view => {  
-        if(view instanceof BoxView) {
+        if(view instanceof BoxView || view instanceof ConnectorView) {
           view.save();
         }
       });    
@@ -824,6 +824,10 @@ export class Editor implements Subscriber {
           if(view instanceof BoxView) {
             (view.getModel() as Box).x = Grid.snap(view.oldX - this.dragOriginX + x);
             (view.getModel() as Box).y = Grid.snap(view.oldY - this.dragOriginY + y);
+          }
+          // Selected connectors move their loose ends along.
+          else if(view instanceof ConnectorView) {
+            view.drag(x - this.dragOriginX, y - this.dragOriginY);
           }
         });
         this.refresh(true);
