@@ -1,3 +1,5 @@
+import { pushUndoOnEdit } from "../util/undoOnEdit";
+
 export class Popup {
   private id: string;
   protected elem: HTMLElement;
@@ -6,6 +8,8 @@ export class Popup {
     this.id = id;
     this.elem = document.getElementById(id);
     this.elem.innerHTML = template(args);
+    // Edits made in the popup (name, colors, ...) can be undone.
+    pushUndoOnEdit(this.elem);
   }
 
   // Show the popup toolbar. It is docked at a fixed position, to the right

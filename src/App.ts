@@ -57,13 +57,22 @@ export class App {
   }  
 
   static pushUndo() {
-    this.undoStack.push(MapJSON.save(this.map));
+    let json = MapJSON.save(this.map);
+    // Skip a snapshot identical to the last one (nothing changed in between).
+    if(this.undoStack.length > 0 && this.undoStack[this.undoStack.length - 1] == json) return;
+    this.undoStack.push(json);
     if(this.undoStack.length > 100) {
       this.undoStack.shift();
     }
   }
 
   static undo() {
+    // Skip snapshots identical to the current map (pushed before an action
+    // that then changed nothing), so that undo always undoes something.
+    let current = MapJSON.save(this.map);
+    while(this.undoStack.length > 0 && this.undoStack[this.undoStack.length - 1] == current) {
+      this.undoStack.pop();
+    }
     if(this.undoStack.length == 0) return;
     let json = this.undoStack.pop();
     this.map = MapJSON.load(json);

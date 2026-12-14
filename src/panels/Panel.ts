@@ -1,5 +1,6 @@
 import { App } from "../App";
 import { addScrollbar } from "../util/scrollbar";
+import { pushUndoOnEdit } from "../util/undoOnEdit";
 
 //
 // Panel is a base class for closable panels.
@@ -17,6 +18,9 @@ export class Panel {
 
     // Tab pages scroll when their content does not fit.
     this.elem.querySelectorAll('.tab-body').forEach((body) => addScrollbar(body as HTMLElement));
+
+    // Edits made in the panel can be undone.
+    pushUndoOnEdit(this.elem);
 
     // Find the close button and make it clickable.
     // (Some panels may not include a close button.)

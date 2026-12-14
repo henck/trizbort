@@ -22,6 +22,10 @@ export class Editor implements Subscriber {
   private connectorHandle: ConnectorHandle;
   // Room connector handle that the dragged connector end is docked to, if any.
   private connectTarget: { view: RoomView, dir: Direction } = null;
+  // Autosave: pending save timer, and the map as last saved to local storage.
+  private static readonly SAVE_DELAY_MS = 1000;
+  private saveTimer: number = null;
+  private lastSavedJSON: string = null;
   // Room connector handle that a mouse press would start a new connector
   // from (nothing selected, mouse near the handle), if any.
   private grabTarget: { view: RoomView, dir: Direction } = null;
@@ -97,6 +101,12 @@ export class Editor implements Subscriber {
       if(document.visibilityState === 'hidden') this.saveToLocalStorage();
     });
     window.addEventListener('pagehide', () => { this.saveToLocalStorage(); } );
+    // Also save shortly after the user changes something, so that work
+    // survives a crashed tab. Every edit ends in one of these events (or in
+    // a Dispatcher event, see notify); saving waits for a pause in them.
+    ['pointerup', 'keyup', 'input', 'change'].forEach((type) => {
+      document.addEventListener(type, () => { this.scheduleSave(); }, true);
+    });
 
     // Canvas event listeners:
     App.mainHTMLCanvas.addEventListener('mousedown', (e:MouseEvent) => { this.canvasMouseDown(e) } );
@@ -218,6 +228,8 @@ export class Editor implements Subscriber {
   }
 
   notify(event: AppEvent, model: Model) {
+    // Any app event may follow a change to the map (loading, undo, deleting...).
+    this.scheduleSave();
     if(event == AppEvent.Delete) {
       App.selection.clear();
       for(let i = 0; i < this.views.length; i++) {
@@ -296,6 +308,8 @@ export class Editor implements Subscriber {
     if(savedJSON) {
       try {
         App.map = MapJSON.load(savedJSON);
+        // This is what local storage holds: no need to save it until it changes.
+        this.lastSavedJSON = MapJSON.save(App.map);
         Dispatcher.notify(AppEvent.Load, null);
       } catch (error) {
       }
@@ -576,12 +590,29 @@ export class Editor implements Subscriber {
   } */
 
   //
-  // Save map in local storage. Called when the page is hidden; restored on
-  // the next visit by loadSavedMap().
+  // Save map in local storage, if it changed since it was last saved (or
+  // loaded) here. Called shortly after edits (scheduleSave) and when the
+  // page is hidden; restored on the next visit by loadSavedMap(). Skipping
+  // unchanged maps also keeps an idle tab from overwriting what another
+  // tab saved.
   //
   saveToLocalStorage() {
+    clearTimeout(this.saveTimer);
+    this.saveTimer = null;
     let json:string = MapJSON.save(App.map);
-    localStorage.setItem('map', json);
+    if(json === this.lastSavedJSON) return;
+    try {
+      localStorage.setItem('map', json);
+      this.lastSavedJSON = json;
+    } catch(error) {
+      console.warn('Could not save map to local storage', error);
+    }
+  }
+
+  // Save the map once the user has paused for a moment.
+  scheduleSave() {
+    clearTimeout(this.saveTimer);
+    this.saveTimer = window.setTimeout(() => { this.saveToLocalStorage(); }, Editor.SAVE_DELAY_MS);
   }
 
   //
