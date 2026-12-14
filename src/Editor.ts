@@ -1323,8 +1323,13 @@ export class Editor implements Subscriber {
     let newRoom = new Room(App.map.settings);
     App.map.add(newRoom);
     let {x: dx, y: dy} = Direction.toVector(placeDir);
-    newRoom.x = room.x + room.width / 2 + dx*room.width + App.map.settings.grid.size * 2 * dx - newRoom.width/2;
-    newRoom.y = room.y + room.height / 2 + dy*room.height + App.map.settings.grid.size * 2 * dy - newRoom.height/2;
+    // Leave a whole number of grid cells between the rooms, so they stay on
+    // the grid: at least two, and at least 64px, so that a fine grid does not
+    // put the rooms too close for a readable connector.
+    let grid = App.map.settings.grid.size;
+    let gap = Math.max(2, Math.ceil(64 / grid)) * grid;
+    newRoom.x = room.x + room.width / 2 + dx*room.width + gap * dx - newRoom.width/2;
+    newRoom.y = room.y + room.height / 2 + dy*room.height + gap * dy - newRoom.height/2;
     if (offset) {
       newRoom.x += App.map.settings.grid.size;
     }

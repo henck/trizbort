@@ -10,7 +10,9 @@ class MapSettingsGrid {
   visible = true;
   origin = true;
   snap = true;
-  size = 32;
+  // 16 makes a standard room (96x64) 6x4 cells, so its midpoints lie on grid
+  // lines and a loose connector end from the top or bottom can run straight.
+  size = 16;
   color = '#f0f0f0';
   lineWidth = 1;
   originWidth = 5;
