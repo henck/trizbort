@@ -12,7 +12,9 @@ export class MapPanel extends Panel implements Subscriber {
   private ctrlDescription: IdTextarea;
 
   constructor() {
-    super('mappanel', Handlebars.templates.MapPanel, { });
+    // Stays open while the user works on the map; closes when closed, or
+    // when another panel (e.g. a room's) is called up.
+    super('mappanel', Handlebars.templates.MapPanel, { }, false);
     Dispatcher.subscribe(this);
 
     this.ctrlTitle = new IdInput('.js-title', this.elem).addEventListener('input', () => { App.map.title = this.ctrlTitle.value; App.header.title = this.ctrlTitle.value});
@@ -21,23 +23,26 @@ export class MapPanel extends Panel implements Subscriber {
   }
 
   notify(event: AppEvent, obj: any) {
-    // The map was replaced: what this panel shows is stale.
+    // The map was replaced (undo, another tab): show the new map's data.
     if(event == AppEvent.Replace) {
-      this.close();
+      if(this.elem.classList.contains('show')) this.fill();
       return;
     }
     if(event == AppEvent.More) {
       if(obj instanceof Map) {
         this.open();
-
-        // Place map data in controls:
-        this.ctrlTitle.value = App.map.title; 
-        this.ctrlAuthor.value = App.map.author;
-        this.ctrlDescription.value = App.map.description;
+        this.fill();
       }
       else {
         this.close();
       }      
     }
+  }
+
+  // Place map data in controls.
+  private fill() {
+    this.ctrlTitle.value = App.map.title;
+    this.ctrlAuthor.value = App.map.author;
+    this.ctrlDescription.value = App.map.description;
   }
 }

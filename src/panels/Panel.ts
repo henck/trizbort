@@ -9,8 +9,10 @@ export class Panel {
   protected elem: HTMLElement;
 
   // Panels are instantiated by providing their DOM id
-  // and a reference to a Handlebars template
-  constructor(id: string, template: any, args: Object) {
+  // and a reference to a Handlebars template. Most panels close when the
+  // map is clicked; pass closeOnMapClick = false for one that should stay
+  // open while the user works on the map (e.g. render settings).
+  constructor(id: string, template: any, args: Object, closeOnMapClick: boolean = true) {
     this.elem = document.getElementById(id);
 
     Handlebars.registerPartial('closePanel', Handlebars.templates.closePanel);
@@ -39,9 +41,11 @@ export class Panel {
     });
 
     // Close self when mouse is down on editor canvas:
-    App.mainHTMLCanvas.addEventListener('mousedown', () => {
-      this.close();
-    });    
+    if(closeOnMapClick) {
+      App.mainHTMLCanvas.addEventListener('mousedown', () => {
+        this.close();
+      });
+    }
   }
 
   open() {

@@ -62,7 +62,9 @@ export class RenderPanel extends Panel implements Subscriber {
   private ctrlBlockLine: IdLineStyle;
   
   constructor() {
-    super('renderpanel', Handlebars.templates.RenderPanel, { });
+    // Stays open while the user works on the map; closes when closed, or
+    // when another panel (e.g. a room's) is called up.
+    super('renderpanel', Handlebars.templates.RenderPanel, { }, false);
     Dispatcher.subscribe(this);
 
     this.ctrlGridVisible = new IdCheck('.js-grid-visible', this.elem).addEventListener('input', () => { App.map.settings.grid.visible = this.ctrlGridVisible.checked})
@@ -198,9 +200,12 @@ export class RenderPanel extends Panel implements Subscriber {
   }
 
   notify(event: AppEvent, obj: any) {
-    // The map was replaced: what this panel shows is stale.
+    // The map was replaced (undo, another tab): show the new map's settings.
     if(event == AppEvent.Replace) {
-      this.close();
+      if(this.elem.classList.contains('show')) {
+        this.settings = App.map.settings;
+        this.refresh();
+      }
       return;
     }
     if(event == AppEvent.More) {
