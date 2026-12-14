@@ -2,7 +2,8 @@ const { DateTime } = require("luxon");
 const markdownIt = require("markdown-it");
 const markdownItAttrs = require("markdown-it-attrs");
 const syntaxHighlight = require("@11ty/eleventy-plugin-syntaxhighlight");
-const pluginRss = require("@11ty/eleventy-plugin-rss");
+// v3 of the RSS plugin is an ES module: take the plugin by name.
+const { rssPlugin: pluginRss } = require("@11ty/eleventy-plugin-rss");
 
 module.exports = function(eleventyConfig) {
   // Plugins
