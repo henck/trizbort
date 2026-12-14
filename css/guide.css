@@ -9,7 +9,7 @@
   padding: 16px 20px 0px 20px;
   color: white;
   user-select: none;
-  box-shadow: 0 6px 6px rgba(0,0,0,0.5);
+  box-shadow: var(--shadow-panel);
 
   & span {
     position: absolute;

@@ -15,7 +15,7 @@
   --color-bg-hover: #eee;
 
   /* Shadows */
-  --shadow-panel: -2px 0px 12px #888;
+  --shadow-panel: 0 2px 12px #888;
   --shadow-popup: 0 0 3px #ccc;
   --shadow-header: 0 2px 3px #aaa;
 
