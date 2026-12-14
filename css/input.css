@@ -15,6 +15,11 @@ input, textarea {
   outline: none;
 }
 
+/* Text box height, unless it fills its tab page (see .fill-last in tabs.css). */
+id-textarea textarea {
+  height: 400px;
+}
+
 textarea {
   resize: none;
   box-sizing: border-box;

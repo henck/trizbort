@@ -63,3 +63,34 @@
     display: block;
   }
 }
+
+/* A tab page whose last control (a description or note text box) fills the
+   space left below the other controls, down to a minimum height; below that
+   the page scrolls. SimpleBar wraps the page's content in .simplebar-content,
+   so that is the column. */
+/* SimpleBar sizes its scroll container to the content (an inline
+   height: auto); make it fill the page so that there is space to fill. */
+.tab-body.fill-last .simplebar-content-wrapper {
+  height: 100% !important;
+}
+
+.tab-body.fill-last .simplebar-content {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  box-sizing: border-box;
+}
+
+.tab-body.fill-last .simplebar-content > :last-child,
+.tab-body.fill-last .simplebar-content > :last-child .form-group,
+.tab-body.fill-last .simplebar-content > :last-child label {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.tab-body.fill-last .simplebar-content > :last-child textarea {
+  flex: 1;
+  height: auto;
+  min-height: 150px;
+}
