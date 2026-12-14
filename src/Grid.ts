@@ -68,4 +68,13 @@ export class Grid {
     if(!settings.snap) return a;
     return Math.floor(a / settings.size) * settings.size;
   }
+
+  // Snap to the nearest grid line. Used when dragging, so that an element
+  // only moves once the mouse has moved half a grid step in any direction.
+  // (snap() rounds down, so a 1px move up or left would jump a whole step.)
+  static snapNearest(a: number) {
+    let settings = App.map.settings.grid;
+    if(!settings.snap) return a;
+    return Math.round(a / settings.size) * settings.size;
+  }
 }

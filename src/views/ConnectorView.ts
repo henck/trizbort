@@ -40,12 +40,12 @@ export class ConnectorView extends View {
   // follow their room. Positions snap to the grid, as for dragged boxes.
   drag(dx: number, dy: number) {
     if(!this.connector.dockStart) {
-      this.connector.startX = Grid.snap(this.oldStartX + dx);
-      this.connector.startY = Grid.snap(this.oldStartY + dy);
+      this.connector.startX = Grid.snapNearest(this.oldStartX + dx);
+      this.connector.startY = Grid.snapNearest(this.oldStartY + dy);
     }
     if(!this.connector.dockEnd) {
-      this.connector.endX = Grid.snap(this.oldEndX + dx);
-      this.connector.endY = Grid.snap(this.oldEndY + dy);
+      this.connector.endX = Grid.snapNearest(this.oldEndX + dx);
+      this.connector.endY = Grid.snapNearest(this.oldEndY + dy);
     }
   }
 
