@@ -1135,8 +1135,9 @@ export class Editor implements Subscriber {
 
     // For each non-connector in the selection, create a clone and store it in
     // the copy list.
-    // The position of the first element in the copy list is saved as "offset",
-    // so that the whole group is offset relative from the center of the viewport.
+    // Positions are stored relative to the first element in the copy list,
+    // so that cmdPaste can place the group with that element at the mouse
+    // cursor (both are in world coordinates).
     let hasOffset = false;
     let offsetX = 0;
     let offsetY = 0;
@@ -1149,8 +1150,8 @@ export class Editor implements Subscriber {
           offsetX = box.x;
           offsetY = box.y;
         }
-        box.x = -App.centerX + box.x - offsetX;
-        box.y = -App.centerY + box.y - offsetY;
+        box.x = box.x - offsetX;
+        box.y = box.y - offsetY;
       }
     });
 
