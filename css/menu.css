@@ -25,6 +25,12 @@ div.menugroup {
     padding: 10px 15px 10px 20px;
     text-transform: uppercase;
   }
+
+  /* Breathing space between the title and the first item, and between the
+     last item and the next section's title. */
+  & > .menugroup-title + div {
+    padding: 6px 0;
+  }
 }
 
 div.menuseparator {
