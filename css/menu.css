@@ -18,9 +18,6 @@
 /* A menu section: a title followed by its menu items. */
 div.menugroup {
   user-select: none;
-  &:not(:first-of-type) {
-    border-top: solid 1px #aaa;
-  }
 
   & > .menugroup-title {
     background-color: var(--color-bg-light);
