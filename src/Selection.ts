@@ -54,6 +54,16 @@ export class Selection {
     Dispatcher.notify(AppEvent.Select, null);
   }
 
+  // Remove a view from the selection, calling unselect() on it, and broadcast
+  // a Select event.
+  remove(view: View) {
+    let idx = this.list.indexOf(view);
+    if(idx == -1) return;
+    view.unselect();
+    this.list.splice(idx, 1);
+    Dispatcher.notify(AppEvent.Select, null);
+  }
+
   // Select is called on each View in selection.
   selectAll() {
     this.list.forEach(view => { view.select(); });

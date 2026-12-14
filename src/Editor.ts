@@ -25,6 +25,9 @@ export class Editor implements Subscriber {
   // Room connector handle that a mouse press would start a new connector
   // from (nothing selected, mouse near the handle), if any.
   private grabTarget: { view: RoomView, dir: Direction } = null;
+  // A selected view that was Ctrl+clicked. It is unselected on mouse-up,
+  // unless the mouse moved, so that Ctrl+drag still moves the selection.
+  private ctrlClickedView: View = null;
   private copy: Array<Model> = new Array<Model>();
   private ctrlZoom: HTMLInputElement;
   private ctrlSearch: HTMLInputElement;
@@ -728,6 +731,8 @@ export class Editor implements Subscriber {
       if(e.ctrlKey) {
         if(!view.isSelected()) {
           App.selection.add([view]);
+        } else {
+          this.ctrlClickedView = view;
         }
       } else if(!view.isSelected()) {
         App.selection.select(view);
@@ -957,6 +962,18 @@ export class Editor implements Subscriber {
       if((Math.abs(connectorView.connector.endX - x) < 5) && (Math.abs(connectorView.connector.endY - y) < 5)) {
         App.undo();
       }
+    }
+
+    // Ctrl+click on a selected view, without dragging: unselect it.
+    if(this.ctrlClickedView) {
+      let { x, y } = this.findMouseCoordinates(e);
+      // Allow a few screen pixels of wobble during the click.
+      const moved = Math.hypot(x - this.dragOriginX, y - this.dragOriginY) > 3 / App.zoom;
+      if(App.mouseMode == MouseMode.Drag && !moved) {
+        App.selection.remove(this.ctrlClickedView);
+        this.refresh(true);
+      }
+      this.ctrlClickedView = null;
     }
 
     this.connectTarget = null;
