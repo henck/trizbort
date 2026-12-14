@@ -31,6 +31,15 @@ export class Values {
   static readonly DIMEN_STARTROOM_MARGIN = 3;
   static readonly DIMEN_RESIZE_HANDLE = 6;
   static readonly DIMEN_CONNECTOR_HANDLE = 5;
+  // While dragging a connector end, it docks to any room connector handle
+  // within this distance (in screen pixels), so the small circles need not
+  // be hit exactly.
+  static readonly DIMEN_CONNECTOR_SNAP = 15;
+  // With nothing selected, pressing the mouse within this distance (in screen
+  // pixels) of a room connector handle starts a new connector from it.
+  // Smaller than the snap distance, because inside the room the same area
+  // can no longer be used to grab and move the room.
+  static readonly DIMEN_CONNECTOR_GRAB = 10;
   static readonly DIMEN_CONNECTOR_WIDE = 20;
   static readonly DIMEN_NOTE_FOLD = 15;
 

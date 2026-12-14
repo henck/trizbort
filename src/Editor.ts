@@ -20,6 +20,11 @@ export class Editor implements Subscriber {
   private hitTestCanvas: Canvas;
   private roomHandle: Direction;
   private connectorHandle: ConnectorHandle;
+  // Room connector handle that the dragged connector end is docked to, if any.
+  private connectTarget: { view: RoomView, dir: Direction } = null;
+  // Room connector handle that a mouse press would start a new connector
+  // from (nothing selected, mouse near the handle), if any.
+  private grabTarget: { view: RoomView, dir: Direction } = null;
   private copy: Array<Model> = new Array<Model>();
   private ctrlZoom: HTMLInputElement;
   private ctrlSearch: HTMLInputElement;
@@ -464,6 +469,20 @@ export class Editor implements Subscriber {
 
     // Draw all handles:
     this.views.forEach((view: View) => {
+      // While connecting, show the handles of the room the connector end is
+      // docked to, with the docked handle highlighted (handles highlight
+      // under the mouse position, so pass the handle's position instead).
+      if(App.mouseMode == MouseMode.Connect && this.connectTarget && this.connectTarget.view == view) {
+        let { x, y } = this.connectTarget.view.room.directionToPos(this.connectTarget.dir, false);
+        view.drawHandles(this.mainCanvas, x, y, 0, true);
+        return;
+      }
+      // Likewise for the handle a mouse press would start a connector from.
+      if(App.mouseMode == MouseMode.None && this.grabTarget && this.grabTarget.view == view) {
+        let { x, y } = this.grabTarget.view.room.directionToPos(this.grabTarget.dir, false);
+        view.drawHandles(this.mainCanvas, x, y, 0, true);
+        return;
+      }
       view.drawHandles(this.mainCanvas, this.mouseX, this.mouseY, App.mouseMode == MouseMode.Connect ? 0 : App.selection.size(), this.hover == view && App.mouseMode != MouseMode.Select);
     });
 
@@ -647,6 +666,30 @@ export class Editor implements Subscriber {
       return;
     }
 
+    // Nothing selected and near a Room connector handle? Start a new
+    // connector from it. Checked first, because the handle may lie just
+    // outside the room, where no view is under the cursor.
+    let grab = e.ctrlKey ? null : this.findGrabTarget(x, y);
+    this.grabTarget = null;
+    if(grab) {
+      App.pushUndo();
+      App.mouseMode = MouseMode.Connect;
+      let connector = new Connector(App.map.settings);
+      App.map.add(connector);
+      connector.dockStart = grab.view.room;
+      connector.startDir = grab.dir;
+      connector.endDir = grab.dir;
+      connector.endX = x;
+      connector.endY = y;
+      let v = ViewFactory.create(connector);
+      this.views.push(v);
+      App.selection.add([v]);
+      this.connectorHandle = ConnectorHandle.End; // End is being dragged.
+      App.mainHTMLCanvas.style.cursor = 'crosshair';
+      this.refresh();
+      return;
+    }
+
     // Is the cursor over a view?
     let view = this.findViewByCoordinates(x, y);
 
@@ -676,26 +719,6 @@ export class Editor implements Subscriber {
       this.roomHandle = view.isResizeHandle(x,y);
       view.save();
       App.mainHTMLCanvas.style.cursor = Direction.toCursor(this.roomHandle);
-      this.refresh();
-    }
-
-    // Nothing selected and over a Room connector handle?
-    else if(view instanceof RoomView && App.selection.isEmpty() && view.isConnectorHandle(x, y) != undefined) {
-      App.pushUndo();
-      App.mouseMode = MouseMode.Connect;
-      let handle = view.isConnectorHandle(x,y);
-      let connector = new Connector(App.map.settings);
-      App.map.add(connector);
-      connector.dockStart = view.room;
-      connector.startDir = handle;
-      connector.endDir = handle;
-      connector.endX = x;
-      connector.endY = y;
-      let v = ViewFactory.create(connector);
-      this.views.push(v);
-      App.selection.add([v]);
-      this.connectorHandle = ConnectorHandle.End; // End is being dragged.
-      App.mainHTMLCanvas.style.cursor = 'crosshair';
       this.refresh();
     }
 
@@ -777,6 +800,14 @@ export class Editor implements Subscriber {
         this.refresh();
       }
       else if (view && view == this.hover) this.refresh();
+
+      // Show the handles of a room whose connector handle is near the mouse,
+      // even from just outside the room, and show that a press will start
+      // a connector there.
+      let grab = this.findGrabTarget(x, y);
+      if(grab || this.grabTarget) this.refresh();
+      this.grabTarget = grab;
+      if(grab) App.mainHTMLCanvas.style.cursor = 'crosshair';
     }
 
     // We do different things for different mouse modes.
@@ -814,21 +845,19 @@ export class Editor implements Subscriber {
       // We are manipulating a connector endpoint.
       case MouseMode.Connect:
         let connectorView = App.selection.first() as ConnectorView;
-        // Are we hovering over a room's target handle?
+        // Is the mouse near a room's connector handle?
         // Connect the connector to the handle.
-        if(view instanceof RoomView) {
-          let targetHandle = view.isConnectorHandle(x, y);
-          if(targetHandle !== undefined) {
-            if(this.connectorHandle == ConnectorHandle.Start) {
-              connectorView.connector.dockStart = view.room;
-              connectorView.connector.startDir = targetHandle;
-            } else {
-              connectorView.connector.dockEnd = view.room;
-              connectorView.connector.endDir = targetHandle;              
-            }
+        this.connectTarget = this.findConnectTarget(x, y, connectorView.connector);
+        if(this.connectTarget) {
+          if(this.connectorHandle == ConnectorHandle.Start) {
+            connectorView.connector.dockStart = this.connectTarget.view.room;
+            connectorView.connector.startDir = this.connectTarget.dir;
+          } else {
+            connectorView.connector.dockEnd = this.connectTarget.view.room;
+            connectorView.connector.endDir = this.connectTarget.dir;
           }
         }
-        // Not over a target handle. Just make the line follow
+        // Not near a target handle. Just make the line follow
         // the cursor.
         else {
           if(this.connectorHandle == ConnectorHandle.Start) {
@@ -844,6 +873,41 @@ export class Editor implements Subscriber {
         this.refresh(true);
         break;
     }
+  }
+
+  // Find the room connector handle nearest to (x, y) within the given
+  // distance in screen pixels (so it does not shrink when zoomed out, though
+  // never smaller than the drawn handle). Optionally skip one handle.
+  private findNearestHandle(x: number, y: number, screenDist: number, skipRoom?: Room, skipDir?: Direction): { view: RoomView, dir: Direction } {
+    const radius = Math.max(screenDist / App.zoom, Values.DIMEN_CONNECTOR_HANDLE);
+    let best: { view: RoomView, dir: Direction, dist: number } = null;
+    for(const view of this.views) {
+      if(!(view instanceof RoomView)) continue;
+      for(const dir of Direction.ALL) {
+        if(view.room == skipRoom && dir == skipDir) continue;
+        let { x: px, y: py } = view.room.directionToPos(dir, false);
+        let dist = Math.hypot(x - px, y - py);
+        if(dist <= radius && (!best || dist < best.dist)) best = { view, dir, dist };
+      }
+    }
+    return best ? { view: best.view, dir: best.dir } : null;
+  }
+
+  // Find the handle to dock the connector end being dragged to. The handle
+  // that the connector's other end is docked to is skipped: a new connector
+  // starts on it, and would otherwise immediately snap back onto it.
+  private findConnectTarget(x: number, y: number, connector: Connector): { view: RoomView, dir: Direction } {
+    const draggingStart = this.connectorHandle == ConnectorHandle.Start;
+    return this.findNearestHandle(x, y, Values.DIMEN_CONNECTOR_SNAP,
+      draggingStart ? connector.dockEnd : connector.dockStart,
+      draggingStart ? connector.endDir : connector.startDir);
+  }
+
+  // Find the handle a mouse press at (x, y) would start a new connector from.
+  // Only when nothing is selected (a selected room shows resize handles).
+  private findGrabTarget(x: number, y: number): { view: RoomView, dir: Direction } {
+    if(App.mouseMode != MouseMode.None || !App.selection.isEmpty()) return null;
+    return this.findNearestHandle(x, y, Values.DIMEN_CONNECTOR_GRAB);
   }
 
   canvasMouseUp(e: MouseEvent) {
@@ -891,6 +955,7 @@ export class Editor implements Subscriber {
       }
     }
 
+    this.connectTarget = null;
     App.mainHTMLCanvas.style.cursor = 'default';
     // After panning, return to the mode we were in (e.g. add room), which the
     // tool panel still shows. Everything else ends in NONE mode.
