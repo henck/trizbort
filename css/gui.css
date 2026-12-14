@@ -34,7 +34,10 @@ header {
    open (MenuPanel toggles the open class). */
 button.hamburger {
   position: relative;
-  align-self: center;
+  /* Sit on the title's baseline (in a flex row, an empty button's baseline
+     is its bottom edge), raised 2px so the bars are centred on the capitals. */
+  align-self: baseline;
+  top: -2px;
   flex-shrink: 0;
   width: 20px;
   height: 16px;
