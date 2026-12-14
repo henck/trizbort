@@ -1,4 +1,5 @@
 import { App } from "../App";
+import { addScrollbar } from "../util/scrollbar";
 
 //
 // Panel is a base class for closable panels.
@@ -13,6 +14,9 @@ export class Panel {
 
     Handlebars.registerPartial('closePanel', Handlebars.templates.closePanel);
     this.elem.innerHTML = template(args);
+
+    // Tab pages scroll when their content does not fit.
+    this.elem.querySelectorAll('.tab-body').forEach((body) => addScrollbar(body as HTMLElement));
 
     // Find the close button and make it clickable.
     // (Some panels may not include a close button.)

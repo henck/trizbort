@@ -9,6 +9,7 @@ import { Map } from '../../models';
 import { PngExporter } from '../../PngExporter';
 import { SvgExporter } from '../../SvgExporter';
 import { IdGuide, Window, IdToast } from '../../controls';
+import { addScrollbar } from '../../util/scrollbar';
 
 import { CodeGenerator, TadsGenerator, Inform6Generator, Inform7Generator, Alan2Generator, Alan3Generator,
          QuestGenerator, TextadventurejsGenerator, YamlGenerator, ZilGenerator } from '../../codegen/CodeGeneration'
@@ -20,6 +21,9 @@ export class MenuPanel extends Panel {
 
   constructor() {
     super('menupanel', Handlebars.templates.MenuPanel, {});
+
+    // The menu scrolls if its sections do not fit.
+    addScrollbar(this.elem);
 
     let btnMenu = document.querySelector('#menu');
     btnMenu.addEventListener('click', () => {
@@ -34,7 +38,6 @@ export class MenuPanel extends Panel {
     this.inputLoad = document.getElementById('inputLoad') as HTMLInputElement;
     this.inputImport = document.getElementById('inputImport') as HTMLInputElement;
 
-    this.createMenuGroup('#group-file');
     this.createMenuItem('#menu-new', () => { this.actionNewMap(); });
     this.createMenuItem('#menu-load', () => { this.actionLoadMap(); });
     this.createMenuItem('#menu-save', () => { this.actionSaveMap(); });
@@ -42,11 +45,9 @@ export class MenuPanel extends Panel {
     this.createMenuItem('#menu-image', () => { this.actionExportPNG(); });
     this.createMenuItem('#menu-svg', () => { this.actionExportSvg(); });
 
-    this.createMenuGroup('#group-settings');
     this.createMenuItem('#menu-map', () => { this.actionMapSettings(); });
     this.createMenuItem('#menu-render', () => { this.actionRenderSettings(); });
 
-    this.createMenuGroup('#group-export');
     this.createMenuItem('#menu-export-tads', () => { this.actionGenerateCode(new TadsGenerator(App.map), 't3'); });
     this.createMenuItem('#menu-export-inform6', () => { this.actionGenerateCode(new Inform6Generator(App.map), 'inf'); });
     this.createMenuItem('#menu-export-inform7', () => { this.actionGenerateCode(new Inform7Generator(App.map), 'ni'); });
@@ -75,19 +76,6 @@ export class MenuPanel extends Panel {
     let elem: HTMLElement = document.querySelector(selector);
     if(f) elem.addEventListener('click', f);
     elem.addEventListener('click', () => { elem.classList.toggle('open') });
-  }
-
-  private createMenuGroup(selector: string) {
-    let elem: HTMLElement = document.querySelector(selector);
-    elem.addEventListener('click', (e: Event) => {
-      // Remove open class from all groups:
-      let groups = this.elem.querySelectorAll(".menugroup");
-      for (let i = 0; i < groups.length; i++) {
-        groups[i].classList.remove('open');
-      }
-      // Add open class to clicked group:
-      elem.parentElement.classList.add('open');
-    });
   }
 
   actionExportPNG() {

@@ -57,7 +57,7 @@
   bottom: 0;
   padding-right: 20px;
   padding-bottom: 20px;
-  overflow-y: auto;
+  /* Scrolls with a custom scrollbar (added in Panel). */
 
   &.selected {
     display: block;

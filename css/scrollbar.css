@@ -1,0 +1,32 @@
+/*
+ * Custom scrollbars (SimpleBar, see src/util/scrollbar.ts), styled like the
+ * map's scrollbars in canvas.css: a thin rounded grey thumb that darkens on
+ * hover. The track is inset from the top and bottom so the thumb never runs
+ * into a panel's rounded corners.
+ */
+.simplebar-track.simplebar-vertical {
+  top: 8px;
+  bottom: 8px;
+  right: 2px;
+  width: 12px;
+}
+
+.simplebar-track.simplebar-vertical .simplebar-scrollbar:before {
+  top: 0;
+  bottom: 0;
+  left: 2px;
+  right: 2px;
+  background: rgba(0, 0, 0, 0.3);
+  border-radius: 6px;
+  transition: opacity 0.2s 0.5s linear, background 0.15s ease;
+}
+
+/* Appear at once; fade out (after a delay, see above) when hidden again. */
+.simplebar-track.simplebar-vertical .simplebar-scrollbar.simplebar-visible:before {
+  opacity: 1;
+  transition: opacity 0s, background 0.15s ease;
+}
+
+.simplebar-track.simplebar-vertical .simplebar-scrollbar.simplebar-hover:before {
+  background: rgba(0, 0, 0, 0.5);
+}

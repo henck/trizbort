@@ -1,61 +1,32 @@
 #menupanel {
   padding-top: 0;
+  padding-bottom: 8px;
+  /* All sections are always shown. If they do not fit, the menu scrolls
+     with a custom scrollbar (added in MenuPanel). SimpleBar does not scroll
+     an axis whose overflow is hidden, so undo .panel's overflow: hidden, and
+     let SimpleBar's clipping layer take over the rounded corners. */
+  overflow: visible;
+
+  /* inherit only reaches one level, and the mask sits inside SimpleBar's
+     wrapper, so the wrapper must pass the panel's radius on. */
+  & .simplebar-wrapper,
+  & .simplebar-mask {
+    border-radius: inherit;
+  }
 }
 
+/* A menu section: a title followed by its menu items. */
 div.menugroup {
   user-select: none;
   &:not(:first-of-type) {
     border-top: solid 1px #aaa;
   }
 
-  /* Direct child link is the group title */
-  & > a {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    outline: none;
+  & > .menugroup-title {
     background-color: var(--color-bg-light);
     color: var(--color-text-dark);
-    padding: 16px 15px 16px 20px;
-    text-decoration: none;
+    padding: 10px 15px 10px 20px;
     text-transform: uppercase;
-    transition: background-color 0.2s;
-
-    /* Caret indicator */
-    &::after {
-      content: '';
-      width: 6px;
-      height: 6px;
-      border-right: 2px solid #888;
-      border-bottom: 2px solid #888;
-      transform: rotate(-45deg);
-      transition: transform 0.2s;
-    }
-
-    &:hover {
-      background-color: #e0e0e0;
-    }
-  }
-
-  /* Open state */
-  &.open > a {
-    background-color: #e0e0e0;
-
-    &::after {
-      transform: rotate(45deg);
-    }
-  }
-
-  /* Menu content container (holds menu items) */
-  & > div {
-    overflow: hidden;
-    max-height: 0;
-    transition: max-height 0.25s ease-out;
-  }
-
-  &.open > div {
-    max-height: 500px;
-    transition: max-height 0.3s ease-in;
   }
 }
 
@@ -73,7 +44,7 @@ div.menuitem {
     display: flex;
     align-items: center;
     outline: none;
-    padding: 16px 10px 16px 10px;
+    padding: 8px 10px 8px 10px;
     color: var(--color-text-dark);
     background-color: transparent;
     text-decoration: none;

@@ -1,5 +1,8 @@
 @import './variables.css';
 @import './normalize.css';
+/* SimpleBar's base styles come before ours: its [data-simplebar] rule sets
+   position: relative, which the panels' own position must override. */
+@import 'simplebar/dist/simplebar.css';
 @import './typography.css';
 @import './canvas.css';
 @import './gui.css';
@@ -14,3 +17,4 @@
 @import './drag.css';
 @import './guide.css';
 @import './toast.css';
+@import './scrollbar.css';
