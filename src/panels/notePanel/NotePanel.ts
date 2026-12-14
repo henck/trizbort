@@ -1,5 +1,5 @@
 import { Subscriber, Dispatcher } from '../../Dispatcher';
-import { AppEvent } from '../../enums'
+import { AppEvent, RoomShape } from '../../enums'
 import { Note } from '../../models';
 import { Panel }  from '../'
 import { IdColorPicker, IdRange, IdTextarea, IdPopup, IdShape, IdLineStyle } from '../../controls';
@@ -24,7 +24,7 @@ export class NotePanel extends Panel implements Subscriber {
     this.colorPicker = new IdColorPicker('.js-color', this.elem).addEventListener('change', () => { this.setNoteColor(this.colorPicker.color); }) as IdColorPicker;
     this.ctrlLineStyle = new IdLineStyle('.js-linestyle', this.elem).addEventListener('change', () => { this.note.lineStyle = this.ctrlLineStyle.value; }) as IdLineStyle;
     this.ctrlLineWidth = new IdRange('.js-linewidth', this.elem).addEventListener('input', () => { this.note.lineWidth = this.ctrlLineWidth.value; });
-    this.ctrlShape = new IdShape('.js-shape', this.elem).addEventListener('change', () => { this.note.shape = this.ctrlShape.value; }) as IdShape;
+    this.ctrlShape = new IdShape('.js-shape', this.elem).addEventListener('change', () => { this.note.shape = this.ctrlShape.value; this.updateRounding(); }) as IdShape;
     this.ctrlRounding = new IdRange('.js-rounding', this.elem).addEventListener('input', () => { this.note.rounding = this.ctrlRounding.value; });
 
     // Find color buttons:
@@ -36,6 +36,11 @@ export class NotePanel extends Panel implements Subscriber {
       this.colorButtons.push(popup);
       buttons[i].addEventListener('click', () => { this.onColorButton(popup); });
     }
+  }
+
+  // Rounding only applies to rectangles: disable it for other shapes.
+  private updateRounding() {
+    this.ctrlRounding.disabled = this.note.shape != RoomShape.Rectangle;
   }
 
   notify(event: AppEvent, obj: any) {
@@ -58,6 +63,7 @@ export class NotePanel extends Panel implements Subscriber {
         // Show note data.
         this.ctrlText.value = note.text; 
         this.ctrlShape.value = note.shape;
+        this.updateRounding();
         this.ctrlLineStyle.value = note.lineStyle;
         this.ctrlLineWidth.value = note.lineWidth;
         this.ctrlRounding.value = note.rounding;

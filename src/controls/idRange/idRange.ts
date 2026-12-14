@@ -63,6 +63,15 @@ export class IdRange extends Control {
   }
 
   //
+  // Enable or disable the range. A disabled range is dimmed and cannot be
+  // changed (see id-range.disabled in input.css).
+  //
+  set disabled(disabled: boolean) {
+    this.input.disabled = disabled;
+    this.elem.classList.toggle('disabled', disabled);
+  }
+
+  //
   // Add an event listener to the inner <input>
   // Returns reference to self for easy chaining.
   // 

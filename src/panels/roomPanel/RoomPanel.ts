@@ -1,5 +1,5 @@
 import { Subscriber, Dispatcher } from '../../Dispatcher';
-import { AppEvent } from '../../enums/'
+import { AppEvent, RoomShape } from '../../enums/'
 import { Room, Obj } from '../../models';
 import { Panel }  from '../'
 import { IdColorPicker, IdInput, IdRange, IdCheck, IdTextarea, IdPopup, IdShape, IdLineStyle, IdGuide } from '../../controls';
@@ -46,7 +46,7 @@ export class RoomPanel extends Panel implements Subscriber {
     this.ctrlLineWidth = new IdRange('.js-linewidth', this.elem).addEventListener('input', () => { this.room.lineWidth = this.ctrlLineWidth.value; });
     this.colorPicker = new IdColorPicker('.js-color', this.elem).addEventListener('change', () => { this.setRoomColor(this.colorPicker.color); }) as IdColorPicker;
 
-    this.ctrlShape = new IdShape('.js-shape', this.elem).addEventListener('change', () => { this.room.shape = this.ctrlShape.value; }) as IdShape;
+    this.ctrlShape = new IdShape('.js-shape', this.elem).addEventListener('change', () => { this.room.shape = this.ctrlShape.value; this.updateRounding(); }) as IdShape;
     this.ctrlRounding = new IdRange('.js-rounding', this.elem).addEventListener('input', () => { this.room.rounding = this.ctrlRounding.value; });
 
     // Find color buttons:
@@ -161,6 +161,11 @@ export class RoomPanel extends Panel implements Subscriber {
     editor.addEventListener('dropAsChild', (e:CustomEvent) => { this.addObjectIn(e.detail, obj); this.refreshObjList(); });
   }
 
+  // Rounding only applies to rectangles: disable it for other shapes.
+  private updateRounding() {
+    this.ctrlRounding.disabled = this.room.shape != RoomShape.Rectangle;
+  }
+
   notify(event: AppEvent, obj: any) {
     // The map was replaced: what this panel shows is stale.
     if(event == AppEvent.Replace) {
@@ -185,6 +190,7 @@ export class RoomPanel extends Panel implements Subscriber {
         this.ctrlStartroom.checked = room.isStartRoom();
         this.ctrlEndroom.checked = room.endroom;
         this.ctrlShape.value = this.room.shape;
+        this.updateRounding();
         this.ctrlRounding.value = room.rounding;
         this.ctrlDescription.value = room.description;
         this.ctrlLineStyle.value = room.lineStyle;

@@ -1,5 +1,5 @@
 import { Subscriber, Dispatcher } from '../../Dispatcher';
-import { AppEvent } from '../../enums/'
+import { AppEvent, RoomShape } from '../../enums/'
 import { Block } from '../../models';
 import { Panel }  from '../'
 import { IdColorPicker, IdRange, IdPopup, IdShape, IdLineStyle } from '../../controls';
@@ -20,7 +20,7 @@ export class BlockPanel extends Panel implements Subscriber {
     Dispatcher.subscribe(this);
 
     this.colorPicker = new IdColorPicker('.js-color', this.elem).addEventListener('change', () => { this.setNoteColor(this.colorPicker.color); }) as IdColorPicker;
-    this.ctrlShape = new IdShape('.js-shape', this.elem).addEventListener('change', () => { this.block.shape = this.ctrlShape.value; }) as IdShape;
+    this.ctrlShape = new IdShape('.js-shape', this.elem).addEventListener('change', () => { this.block.shape = this.ctrlShape.value; this.updateRounding(); }) as IdShape;
     this.ctrlRounding = new IdRange('.js-rounding', this.elem).addEventListener('input', () => { this.block.rounding = this.ctrlRounding.value; });
     this.ctrlLineStyle = new IdLineStyle('.js-linestyle', this.elem).addEventListener('change', () => { this.block.lineStyle = this.ctrlLineStyle.value; }) as IdLineStyle;
     this.ctrlLineWidth = new IdRange('.js-linewidth', this.elem).addEventListener('input', () => { this.block.lineWidth = this.ctrlLineWidth.value; });
@@ -34,6 +34,11 @@ export class BlockPanel extends Panel implements Subscriber {
       this.colorButtons.push(popup);
       buttons[i].addEventListener('click', () => { this.onColorButton(popup); });
     }
+  }
+
+  // Rounding only applies to rectangles: disable it for other shapes.
+  private updateRounding() {
+    this.ctrlRounding.disabled = this.block.shape != RoomShape.Rectangle;
   }
 
   notify(event: AppEvent, obj: any) {
@@ -56,6 +61,7 @@ export class BlockPanel extends Panel implements Subscriber {
         // Show block data.
         this.ctrlRounding.value = this.block.rounding;
         this.ctrlShape.value = this.block.shape;
+        this.updateRounding();
         this.ctrlLineStyle.value = this.block.lineStyle;
         this.ctrlLineWidth.value = this.block.lineWidth;
         // Set color from currently selected color button:

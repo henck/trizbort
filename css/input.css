@@ -98,3 +98,9 @@ button {
     background: var(--color-primary-hover);
   }
 }
+
+/* A disabled range control (IdRange.disabled), label and value included. */
+id-range.disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
