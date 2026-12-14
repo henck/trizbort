@@ -137,6 +137,13 @@ export class BoxView extends View {
     return false;
   }
 
+  // Selected by an area selection only if all four corners are inside it.
+  isEnclosedBy(contains: (x: number, y: number) => boolean): boolean {
+    const b = this.box;
+    return contains(b.x, b.y) && contains(b.x + b.width, b.y)
+        && contains(b.x, b.y + b.height) && contains(b.x + b.width, b.y + b.height);
+  }
+
   isPointIn(x: number, y: number) {
     return (x >= this.box.x && x <= this.box.x + this.box.width
          && y >= this.box.y && y <= this.box.y + this.box.height);

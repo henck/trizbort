@@ -50,6 +50,9 @@ export class Editor implements Subscriber {
   private mouseX: number = -100;
   private mouseY: number = -100;
   private selectPosX: number;
+  // Was Ctrl held when the area selection started? Then the area adds to
+  // the existing selection instead of replacing it.
+  private selectAdds = false;
   private selectPosY: number;
   private scrollOffsetX: number;
   private scrollOffsetY: number;
@@ -700,6 +703,7 @@ export class Editor implements Subscriber {
     // Also enter Select mode.
     if(view === undefined) {
       if(!e.ctrlKey) App.selection.unselectAll();
+      this.selectAdds = e.ctrlKey;
       App.mouseMode = MouseMode.Select;
       this.selectPosX = x;
       this.selectPosY = y;
@@ -940,16 +944,20 @@ export class Editor implements Subscriber {
     // 
     // --------------------------------
     switch(App.mouseMode) {
-      // Selection mode. Select all views that are in the selection area.
-      case MouseMode.Select:
-        App.selection.unselectAll();
+      // Selection mode. Select all views that lie entirely inside the
+      // selection area.
+      case MouseMode.Select: {
+        if(!this.selectAdds) App.selection.unselectAll();
+        const area = new Rect(this.selX, this.selY, this.selX + this.selW, this.selY + this.selH);
+        const contains = (px: number, py: number) => area.contains(px, py);
         for(let i = 0; i < this.views.length; i++) {
-          if(this.views[i].isIn(this.selX, this.selY, this.selW, this.selH)) {
+          if(!this.views[i].isSelected() && this.views[i].isEnclosedBy(contains)) {
             App.selection.add([this.views[i]]);
           }
         }
         this.refresh(true);
         break;
+      }
     }
 
     // Check for a connector that has a length of < 5px. 

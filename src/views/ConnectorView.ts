@@ -469,6 +469,14 @@ export class ConnectorView extends View {
     return false;
   }  
 
+  // Selected by an area selection only if both ends are inside it, so long
+  // connectors that merely pass through the area are not picked up.
+  isEnclosedBy(contains: (x: number, y: number) => boolean): boolean {
+    const start = this.getStartHandleLocation();
+    const end = this.getEndHandleLocation();
+    return contains(start.x, start.y) && contains(end.x, end.y);
+  }
+
   getStartHandleLocation() {
     if(this.connector.dockStart) {
       var { x, y } = this.connector.dockStart.directionToPos(this.connector.startDir, false);

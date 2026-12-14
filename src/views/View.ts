@@ -47,6 +47,14 @@ export class View {
     return false;
   }
 
+  // Is this view entirely inside a selection area (box or lasso)? The area
+  // is given as a test of whether a point lies inside it. Used to decide
+  // what an area selection selects. (Not to be confused with isIn, which
+  // tests for overlap and is used for rendering.)
+  isEnclosedBy(contains: (x: number, y: number) => boolean): boolean {
+    return false;
+  }
+
   isPointIn(x: number, y: number) {
     return false;
   }
