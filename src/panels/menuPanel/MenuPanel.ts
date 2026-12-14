@@ -26,6 +26,11 @@ export class MenuPanel extends Panel {
       this.toggle();
     });
 
+    // Escape closes the help panel, wherever the focus is.
+    document.addEventListener('keydown', (e: KeyboardEvent) => {
+      if(e.key === 'Escape') IdGuide.hide(MenuPanel.HELP_TITLE);
+    });
+
     this.inputLoad = document.getElementById('inputLoad') as HTMLInputElement;
     this.inputImport = document.getElementById('inputImport') as HTMLInputElement;
 
@@ -189,8 +194,15 @@ export class MenuPanel extends Panel {
     Dispatcher.notify(AppEvent.More, App.map.settings);
   }
 
+  static readonly HELP_TITLE = "Help";
+
+  // Show the help panel, or close it if it is already showing.
   static actionHelp() {
-    IdGuide.guide("Help", `
+    if(IdGuide.isShowing(MenuPanel.HELP_TITLE)) {
+      IdGuide.hide(MenuPanel.HELP_TITLE);
+      return;
+    }
+    IdGuide.guide(MenuPanel.HELP_TITLE, `
     <table>
       <tbody>
         <tr>
@@ -205,6 +217,14 @@ export class MenuPanel extends Panel {
                 <tr>
                   <td><kbd>Esc</kbd></td>
                   <td>Unselect all</td>
+                </tr>
+                <tr>
+                  <td><svg class="mouse"><use href="icons.svg#mouse-left"></use></svg> + drag</td>
+                  <td>Box select</td>
+                </tr>
+                <tr>
+                  <td><kbd>Ctrl</kbd> <svg class="mouse"><use href="icons.svg#mouse-left"></use></svg></td>
+                  <td>Add to selection</td>
                 </tr>
                 <tr>
                   <td><kbd>Ctrl/⌘</kbd><kbd>F</kbd></td>

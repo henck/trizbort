@@ -7,6 +7,7 @@ export class IdGuide extends Control {
   private title: HTMLHeadingElement;
   private text: HTMLParagraphElement;
   private dismissTipsLink: HTMLAnchorElement;
+  private currentTitle: string = null;
 
   //
   // Create a new instance of IdGuide by providing a query selector that
@@ -39,6 +40,7 @@ export class IdGuide extends Control {
   }
 
   public setText(title: string, text: string, autoWidth: boolean) {
+    this.currentTitle = title;
     // Make sure element is visible (guide may have been closed previously):
     this.elem.style.display = 'block';
     this.title.innerHTML = title;
@@ -53,6 +55,16 @@ export class IdGuide extends Control {
   public static resetTipsForNewMap(): void {
     localStorage.removeItem(HIDE_TIPS_KEY);
     IdGuide.guide("Welcome to Trizbort.io!", "To start building your map, click the <b>room icon</b> in the tool bar and click anywhere on the map to place your first room (or press <kbd>Ctrl/⌘</kbd><kbd>1</kbd>).");
+  }
+
+  // Is the guide visible, showing the guide with the given title?
+  public static isShowing(title: string): boolean {
+    return guide != null && guide.elem.style.display != 'none' && guide.currentTitle == title;
+  }
+
+  // Close the guide, if it is showing the guide with the given title.
+  public static hide(title: string) {
+    if(IdGuide.isShowing(title)) guide.handleClose();
   }
 
   // Pass force=true for requested help so it still appears after tips are dismissed.

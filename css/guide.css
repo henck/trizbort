@@ -50,6 +50,13 @@
       fill: #fff;
     }
 
+    /* The mouse icon sits high next to the text; nudge it down without
+       changing the row height. */
+    & svg.mouse {
+      position: relative;
+      top: 3px;
+    }
+
     &:first-child {
       padding-right: 6px;
     }
