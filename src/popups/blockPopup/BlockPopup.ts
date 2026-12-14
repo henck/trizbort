@@ -65,7 +65,7 @@ export class BlockPopup extends Popup implements Subscriber {
   toggle() {
     if(App.selection.isSingle() && App.selection.first() instanceof BlockView && App.mouseMode == MouseMode.None) {
       this.block = (App.selection.first().getModel() as Block);
-      this.showAt(this.block.x, this.block.y);
+      this.show();
       this.ctrlLineStyle.value = this.block.lineStyle;
       this.ctrlLinewidth.value = this.block.lineWidth;
     } else {

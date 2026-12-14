@@ -68,7 +68,7 @@ export class NotePopup extends Popup implements Subscriber {
   toggle() {
     if(App.selection.isSingle() && App.selection.first() instanceof NoteView && App.mouseMode == MouseMode.None) {
       this.note = (App.selection.first().getModel() as Note);
-      this.showAt(this.note.x, this.note.y);
+      this.show();
       this.ctrlText.value = this.note.text;
       this.ctrlLineStyle.value = this.note.lineStyle;
       this.ctrlLinewidth.value = this.note.lineWidth;

@@ -1,5 +1,3 @@
-import { App } from "../App";
-
 export class Popup {
   private id: string;
   protected elem: HTMLElement;
@@ -10,10 +8,12 @@ export class Popup {
     this.elem.innerHTML = template(args);
   }
 
-  protected showAt(x: number, y: number) {
-    const dpr = App.devicePixelRatio;
-    this.elem.style.left = App.mainHTMLCanvas.offsetWidth / 2 / dpr + App.centerX / dpr + x * App.zoom + "px";
-    this.elem.style.top = App.mainHTMLCanvas.offsetHeight / 2 / dpr + App.centerY / dpr + y * App.zoom - 32 + "px";
+  // Show the popup toolbar. It is docked at a fixed position, to the right
+  // of the tool panel at the top of the map, so that it never covers the
+  // map elements around the selection.
+  protected show() {
+    const toolpanel = document.getElementById('toolpanel');
+    this.elem.style.left = toolpanel.offsetLeft + toolpanel.offsetWidth + 16 + "px";
     this.elem.style.display = 'flex';
     // Close any open overlays inside popup.
     let overlays = this.elem.querySelectorAll(".popup-overlay");

@@ -1,15 +1,16 @@
+/* Selection toolbar. Docked to the right of the tool panel (#toolpanel),
+   at the same height and in the same style; left is set by Popup.show(). */
 .popup {
   position: absolute;
-  z-index: 1;
-  top: 0;
+  z-index: 2;
+  top: calc(var(--header-height) + 32px);
   left: 0;
-  border: solid 1px var(--color-border);
-  border-radius: 3px;
-  padding: 8px 8px 0 16px;
+  border-radius: 4px;
+  padding: 10px 8px 2px 12px;
   background: #fff;
   display: none; /* flex when visible */
   flex-wrap: nowrap;
-  box-shadow: var(--shadow-popup);
+  box-shadow: var(--shadow-panel);
 }
 
 .popup-button {

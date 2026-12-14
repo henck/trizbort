@@ -46,9 +46,7 @@ export class ConnectorPopup extends Popup implements Subscriber {
   toggle() {
     if(App.selection.isSingle() && App.selection.first() instanceof ConnectorView && App.mouseMode == MouseMode.None) {
       this.connector = (App.selection.first().getModel() as Connector);
-      let x = this.connector.dockStart ? this.connector.dockStart.x : this.connector.startX;
-      let y = this.connector.dockStart ? this.connector.dockStart.y : this.connector.startY;
-      this.showAt(x, y);
+      this.show();
       this.ctrlName.value = this.connector.name;
       this.ctrlLineStyle.value = this.connector.lineStyle;
       this.ctrlLinewidth.value = this.connector.lineWidth;

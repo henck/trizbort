@@ -70,7 +70,7 @@ export class RoomPopup extends Popup implements Subscriber {
   toggle() {
     if(App.selection.isSingle() && App.selection.first() instanceof RoomView && App.mouseMode == MouseMode.None) {
       this.room = (App.selection.first().getModel() as Room);
-      this.showAt(this.room.x, this.room.y);
+      this.show();
       this.ctrlLineStyle.value = this.room.lineStyle;
       this.ctrlLinewidth.value = this.room.lineWidth;
       this.ctrlName.value = this.room.name;

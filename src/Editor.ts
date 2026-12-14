@@ -1401,7 +1401,7 @@ export class Editor implements Subscriber {
     this.views.push(ViewFactory.create(room));
 
     if(this.roomsPlaced == 0) {
-      IdGuide.guide("Room details", "You've placed your first room. You can edit its <b>details</b> by clicking it once (room popup) or double-clicking it (room details panel).");
+      IdGuide.guide("Room details", "You've placed your first room. You can edit its <b>details</b> by clicking it once (toolbar at the top of the map) or double-clicking it (room details panel).");
     }
     if(this.roomsPlaced == 1) {
       IdGuide.guide("Connecting rooms", "Now that you've placed multiple rooms, you can create <b>connections</b> between them. Select a source room and create a connection to a target room by dragging a line from the little connector circles.");
