@@ -73,3 +73,22 @@
     }
   }
 }
+
+/* Captions are not content: keep them from being selected, e.g. when
+   dragging across a panel. Control labels, slider values, panel titles,
+   section headings, tab names and the color picker's captions. */
+label,
+.range-label,
+.panel h2,
+.sec,
+.tab,
+.color-picker > p {
+  user-select: none;
+}
+
+/* Some labels contain their input (IdInput): the text typed into it must
+   stay selectable. */
+input,
+textarea {
+  user-select: text;
+}
