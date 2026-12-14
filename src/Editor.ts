@@ -6,7 +6,7 @@ import { Canvas } from './drawing/canvas'
 import { Block, Box, Note, Connector, Room, Model } from './models'
 import { ViewFactory, View, BlockView, BoxView, ConnectorView, NoteView, RoomView } from './views'
 import { MapJSON } from './io/mapJSON'
-import { IdGuide, showTooltip, hideTooltip } from './controls'
+import { IdGuide, showTooltip, hideTooltip, Window } from './controls'
 import { Rect } from './util/Rect'
 import { MenuPanel } from './panels'
 
@@ -26,6 +26,9 @@ export class Editor implements Subscriber {
   private static readonly SAVE_DELAY_MS = 1000;
   private saveTimer: number = null;
   private lastSavedJSON: string = null;
+  // Version of the map saved by another tab, while the user is asked whether
+  // to load it (see onMapSavedElsewhere); otherwise null.
+  private otherTabJSON: string = null;
   // Room connector handle that a mouse press would start a new connector
   // from (nothing selected, mouse near the handle), if any.
   private grabTarget: { view: RoomView, dir: Direction } = null;
@@ -106,6 +109,10 @@ export class Editor implements Subscriber {
     // a Dispatcher event, see notify); saving waits for a pause in them.
     ['pointerup', 'keyup', 'input', 'change'].forEach((type) => {
       document.addEventListener(type, () => { this.scheduleSave(); }, true);
+    });
+    // Another tab saved the map: keep this tab in step (see onMapSavedElsewhere).
+    window.addEventListener('storage', (e: StorageEvent) => {
+      if(e.key === 'map' && e.newValue !== null) this.onMapSavedElsewhere(e.newValue);
     });
 
     // Canvas event listeners:
@@ -240,7 +247,12 @@ export class Editor implements Subscriber {
       }
       this.refresh(true);
     }
-    if(event == AppEvent.Refresh) {
+    if(event == AppEvent.Replace) {
+      // Title and author may differ in the replacing map.
+      App.header.title = App.map.title;
+      App.header.content = App.author(App.map.author);
+    }
+    if(event == AppEvent.Refresh || event == AppEvent.Replace) {
       // Get currently selected model IDs, in order to preserve selection
       // after refresh.
       let selectedIDs = App.selection.get().map((v) => v.getModel().id);
@@ -313,6 +325,10 @@ export class Editor implements Subscriber {
         Dispatcher.notify(AppEvent.Load, null);
       } catch (error) {
       }
+    } else {
+      // Nothing saved yet: the empty map counts as saved, so that this tab
+      // takes over a map another tab saves, as long as nothing was drawn here.
+      this.lastSavedJSON = MapJSON.save(App.map);
     }
   }
 
@@ -599,6 +615,9 @@ export class Editor implements Subscriber {
   saveToLocalStorage() {
     clearTimeout(this.saveTimer);
     this.saveTimer = null;
+    // While the user decides between this tab's and another tab's version,
+    // write nothing.
+    if(this.otherTabJSON !== null) return;
     let json:string = MapJSON.save(App.map);
     if(json === this.lastSavedJSON) return;
     try {
@@ -607,6 +626,55 @@ export class Editor implements Subscriber {
     } catch(error) {
       console.warn('Could not save map to local storage', error);
     }
+  }
+
+  //
+  // Another tab saved a version of the map. If this tab has no unsaved
+  // changes, it switches to that version, so that its next save will not
+  // overwrite the other tab's work. If it does have unsaved changes (made
+  // in the last moment, as saving follows changes closely), the user
+  // chooses which version to keep.
+  //
+  private onMapSavedElsewhere(json: string) {
+    if(json === this.lastSavedJSON) return;
+    // Already asking? Then only remember the newest version.
+    if(this.otherTabJSON !== null) {
+      this.otherTabJSON = json;
+      return;
+    }
+    // (A pending save timer is no sign of changes: any input event starts it.)
+    let unsaved = MapJSON.save(App.map) !== this.lastSavedJSON;
+    if(!unsaved) {
+      this.replaceMap(json);
+      return;
+    }
+    clearTimeout(this.saveTimer);
+    this.saveTimer = null;
+    this.otherTabJSON = json;
+    new Window('Map changed in another tab',
+      'This map was just changed in another tab, while this tab has changes that are not saved yet. Load the other tab\'s version? Choose Cancel to keep this tab\'s version instead, replacing the other tab\'s changes.',
+      () => {
+        let other = this.otherTabJSON;
+        this.otherTabJSON = null;
+        this.replaceMap(other);
+      },
+      () => {
+        this.otherTabJSON = null;
+        // Save this tab's version, even if it matches what this tab last saved.
+        this.lastSavedJSON = null;
+        this.saveToLocalStorage();
+      });
+  }
+
+  // Switch to a version of the map saved by another tab, keeping the view.
+  private replaceMap(json: string) {
+    // Element IDs need not match between tabs, so do not carry the selection over.
+    App.selection.unselectAll();
+    App.map = MapJSON.load(json);
+    this.lastSavedJSON = MapJSON.save(App.map);
+    // This tab's undo history would undo the other tab's changes.
+    App.undoStack.length = 0;
+    Dispatcher.notify(AppEvent.Replace, null);
   }
 
   // Save the map once the user has paused for a moment.

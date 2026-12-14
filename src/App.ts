@@ -76,7 +76,7 @@ export class App {
     if(this.undoStack.length == 0) return;
     let json = this.undoStack.pop();
     this.map = MapJSON.load(json);
-    Dispatcher.notify(AppEvent.Refresh, null);
+    Dispatcher.notify(AppEvent.Replace, null);
   }
 
   static author(val: string): string {

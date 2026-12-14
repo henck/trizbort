@@ -39,6 +39,11 @@ export class NotePanel extends Panel implements Subscriber {
   }
 
   notify(event: AppEvent, obj: any) {
+    // The map was replaced: what this panel shows is stale.
+    if(event == AppEvent.Replace) {
+      this.close();
+      return;
+    }
 
     /* if(event == AppEvent.Select) {
       this.close();
