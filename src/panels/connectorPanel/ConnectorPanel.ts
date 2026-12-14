@@ -10,6 +10,7 @@ export class ConnectorPanel extends Panel implements Subscriber {
 
   private ctrlName: IdInput;
   private ctrlCurve: IdCheck;
+  private ctrlCurveStrength: IdRange;
   private ctrlOneWay: IdCheck;
   private ctrlColor: IdColorPicker;
   private ctrlLineStyle: IdLineStyle;
@@ -28,7 +29,9 @@ export class ConnectorPanel extends Panel implements Subscriber {
     Dispatcher.subscribe(this);
     
     this.ctrlName = new IdInput('.js-name', this.elem).addEventListener('input', () => { this.connector.name = this.ctrlName.value; });
-    this.ctrlCurve = new IdCheck('.js-curve', this.elem).addEventListener('input', () => { this.connector.isCurve = this.ctrlCurve.checked; });
+    this.ctrlCurve = new IdCheck('.js-curve', this.elem).addEventListener('input', () => { this.connector.isCurve = this.ctrlCurve.checked; this.ctrlCurveStrength.disabled = !this.connector.isCurve; });
+    // Curve strength in tenths (1-8 is 0.1-0.8), as in Render settings. Only applies to curved connectors.
+    this.ctrlCurveStrength = new IdRange('.js-curve-strength', this.elem).addEventListener('input', () => { this.connector.curveStrength = this.ctrlCurveStrength.value / 10; });
     this.ctrlOneWay = new IdCheck('.js-oneway', this.elem).addEventListener('input', () => { this.connector.oneWay = this.ctrlOneWay.checked; this.updateReverse(); });
     this.ctrlLineStyle = new IdLineStyle('.js-linestyle', this.elem).addEventListener('change', () => { this.connector.lineStyle = this.ctrlLineStyle.value; }) as IdLineStyle;
     this.ctrlLineWidth = new IdRange('.js-linewidth', this.elem).addEventListener('input', () => { this.connector.lineWidth = this.ctrlLineWidth.value; });
@@ -76,6 +79,8 @@ export class ConnectorPanel extends Panel implements Subscriber {
         //  Update connector data.
         this.ctrlName.value = connector.name; 
         this.ctrlCurve.checked = connector.isCurve;
+        this.ctrlCurveStrength.value = Math.round(connector.curveStrength * 10);
+        this.ctrlCurveStrength.disabled = !connector.isCurve;
         this.ctrlOneWay.checked = connector.oneWay;
         this.ctrlLineStyle.value = connector.lineStyle;
         this.ctrlLineWidth.value = connector.lineWidth;

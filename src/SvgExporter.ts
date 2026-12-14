@@ -157,7 +157,7 @@ export class SvgExporter {
 
     // A curve can bulge outside its end points; its control points bound it.
     if (conn.isCurve && points.length == 2) {
-      const dist = Math.hypot(points[1].x - points[0].x, points[1].y - points[0].y) * this.map.settings.connector.curveStrength
+      const dist = Math.hypot(points[1].x - points[0].x, points[1].y - points[0].y) * conn.curveStrength
         + this.map.settings.connector.stalk;
       if (conn.dockStart) {
         const v = Direction.toCardinalVector(conn.startDir);
@@ -643,7 +643,7 @@ export class SvgExporter {
     const hd: ((dc: DrawContext) => void)[] = [];
     if (conn.dockStart) hd.push(dc => dc.hdLine(dockStartX, dockStartY, startX, startY));
     if (conn.isCurve && (conn.dockStart || conn.dockEnd)) {
-      const dist = Math.sqrt((endX - startX) ** 2 + (endY - startY) ** 2) * settings.curveStrength;
+      const dist = Math.sqrt((endX - startX) ** 2 + (endY - startY) ** 2) * conn.curveStrength;
       if (conn.dockStart && conn.dockEnd) {
         const v1 = Direction.toCardinalVector(startDir), v2 = Direction.toCardinalVector(endDir);
         const c1x = startX + v1.x * dist, c1y = startY + v1.y * dist;

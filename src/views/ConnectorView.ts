@@ -181,7 +181,7 @@ export class ConnectorView extends View {
 
       this.clearRegion = new Rect(dockStartX, dockStartY, startX, startY);
       if(this.connector.isCurve) {
-        let dist = Math.sqrt((endX-startX)*(endX-startX) + (endY-startY)*(endY-startY)) * App.map.settings.connector.curveStrength;
+        let dist = Math.sqrt((endX-startX)*(endX-startX) + (endY-startY)*(endY-startY)) * this.connector.curveStrength;
         let cp1x = startX + Direction.toCardinalVector(this.connector.startDir).x * dist;
         let cp1y = startY + Direction.toCardinalVector(this.connector.startDir).y * dist;
         let cp2x = endX + Direction.toCardinalVector(this.connector.endDir).x * dist;
@@ -213,7 +213,7 @@ export class ConnectorView extends View {
       this.clearRegion = new Rect(dockStartX, dockStartY, startX, startY);
 
       if(this.connector.isCurve) {
-        let dist = Math.sqrt((endX-startX)*(endX-startX) + (endY-startY)*(endY-startY)) * App.map.settings.connector.curveStrength;
+        let dist = Math.sqrt((endX-startX)*(endX-startX) + (endY-startY)*(endY-startY)) * this.connector.curveStrength;
         let cp1x = startX + Direction.toCardinalVector(this.connector.startDir).x * dist;
         let cp1y = startY + Direction.toCardinalVector(this.connector.startDir).y * dist;      
         canvas.bezier2(startX, startY, cp1x, cp1y, endX, endY);
@@ -239,7 +239,7 @@ export class ConnectorView extends View {
       //canvas.moveTo(startX, startY);
 
       if(this.connector.isCurve) {
-        let dist = Math.sqrt((endX-startX)*(endX-startX) + (endY-startY)*(endY-startY)) * App.map.settings.connector.curveStrength;
+        let dist = Math.sqrt((endX-startX)*(endX-startX) + (endY-startY)*(endY-startY)) * this.connector.curveStrength;
         let cp1x = endX + Direction.toCardinalVector(this.connector.endDir).x * dist;
         let cp1y = endY + Direction.toCardinalVector(this.connector.endDir).y * dist;      
         canvas.bezier2(startX, startY, cp1x, cp1y, endX, endY);
@@ -378,7 +378,7 @@ export class ConnectorView extends View {
       canvas.moveTo(dockStartX, dockStartY);
       canvas.lineTo(startX, startY);
       if(this.connector.isCurve) {
-        let dist = Math.sqrt((endX-startX)*(endX-startX) + (endY-startY)*(endY-startY)) * App.map.settings.connector.curveStrength;
+        let dist = Math.sqrt((endX-startX)*(endX-startX) + (endY-startY)*(endY-startY)) * this.connector.curveStrength;
         let cp1x = startX + Direction.toCardinalVector(this.connector.startDir).x * dist;
         let cp1y = startY + Direction.toCardinalVector(this.connector.startDir).y * dist;
         let cp2x = endX + Direction.toCardinalVector(this.connector.endDir).x * dist;
@@ -396,7 +396,7 @@ export class ConnectorView extends View {
       canvas.lineTo(startX, startY);
 
       if(this.connector.isCurve) {
-        let dist = Math.sqrt((endX-startX)*(endX-startX) + (endY-startY)*(endY-startY)) * App.map.settings.connector.curveStrength;
+        let dist = Math.sqrt((endX-startX)*(endX-startX) + (endY-startY)*(endY-startY)) * this.connector.curveStrength;
         let cp1x = startX + Direction.toCardinalVector(this.connector.startDir).x * dist;
         let cp1y = startY + Direction.toCardinalVector(this.connector.startDir).y * dist;      
         canvas.quadraticCurveTo(cp1x, cp1y, endX, endY);
@@ -410,7 +410,7 @@ export class ConnectorView extends View {
       canvas.moveTo(startX, startY);
 
       if(this.connector.isCurve) {
-        let dist = Math.sqrt((endX-startX)*(endX-startX) + (endY-startY)*(endY-startY)) * App.map.settings.connector.curveStrength;
+        let dist = Math.sqrt((endX-startX)*(endX-startX) + (endY-startY)*(endY-startY)) * this.connector.curveStrength;
         let cp1x = endX + Direction.toCardinalVector(this.connector.endDir).x * dist;
         let cp1y = endY + Direction.toCardinalVector(this.connector.endDir).y * dist;      
         canvas.quadraticCurveTo(cp1x, cp1y, endX, endY);

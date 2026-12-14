@@ -22,6 +22,7 @@ export class Connector extends Model {
   private _lineStyle: LineStyle;
   private _lineWidth: number;
   private _isCurve: boolean;
+  private _curveStrength: number;   // own curve strength; if not set, the map default
 
   constructor(settings: MapSettings) {
     super();
@@ -225,6 +226,19 @@ export class Connector extends Model {
 
   set isCurve(curve: boolean) {
     this._isCurve = curve;
+    this.setDirty();
+  }
+
+  /**
+   * How far a curved connector bulges, as a fraction of its length.
+   * If not set for this connector, the map's default is used.
+   */
+  get curveStrength(): number {
+    return this._curveStrength ?? this.map.settings.connector.curveStrength;
+  }
+
+  set curveStrength(strength: number) {
+    this._curveStrength = strength;
     this.setDirty();
   }
 
