@@ -85,8 +85,52 @@ header {
     padding: 0 5px 0 5px;
   }
 
-  & #control-help {
+  & #control-search-group {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
     margin-right: auto;
+    padding: 0;
+    cursor: default;
+
+    /* Material-style input, as in css/input.css: no border, transparent
+       background, and an underline (.input-line) that turns primary
+       on hover/focus. */
+    & .search-field {
+      padding: 0;
+      margin-left: 5px;
+      cursor: text;
+
+      & #control-search {
+        width: 140px;
+        margin: 0;
+        padding: 3px 2px 2px 2px;
+        border: none;
+        background: transparent;
+        text-align: left;
+      }
+
+      & .input-line {
+        padding: 0;
+        margin-bottom: 0;
+        cursor: text;
+      }
+
+      /* No match: briefly show the Material error state (red underline and text). */
+      &.no-match {
+        & #control-search {
+          animation: search-no-match-text 1s ease-out;
+        }
+        & .input-line {
+          animation: search-no-match-line 1s ease-out;
+        }
+      }
+    }
+
+    & #control-search-count {
+      color: #666;
+      min-width: 40px;
+    }
   }
 
   & .icon {
@@ -97,4 +141,12 @@ header {
       fill: #000;
     }
   }
+}
+
+@keyframes search-no-match-text {
+  0%, 60% { color: #d32f2f; }
+}
+
+@keyframes search-no-match-line {
+  0%, 60% { background: #d32f2f; box-shadow: 0 1px 0 #d32f2f; }
 }

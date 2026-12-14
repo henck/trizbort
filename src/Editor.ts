@@ -22,6 +22,9 @@ export class Editor implements Subscriber {
   private connectorHandle: ConnectorHandle;
   private copy: Array<Model> = new Array<Model>();
   private ctrlZoom: HTMLInputElement;
+  private ctrlSearch: HTMLInputElement;
+  private ctrlSearchCount: HTMLElement;
+  private lastSearchRoom: Room = null;
 
   // Scrollbar elements
   private scrollbarH: HTMLElement;
@@ -91,6 +94,7 @@ export class Editor implements Subscriber {
     this.setupStatusTooltip('control-center', 'Center map');
     this.setupStatusTooltip('control-zoomin', 'Zoom in');
     this.setupStatusTooltip('control-zoomout', 'Zoom out');
+    this.setupSearch();
 
     // Initialize scrollbars
     this.scrollbarH = document.getElementById('scrollbar-h');
@@ -1290,6 +1294,95 @@ export class Editor implements Subscriber {
     App.centerX = App.centerX * App.zoom / oldZoom;
     App.centerY = App.centerY * App.zoom / oldZoom;
     this.updateZoomPercentage();
+    this.refresh(true);
+  }
+
+  //
+  // Room search (status bar)
+  //
+
+  private setupSearch() {
+    this.ctrlSearch = <HTMLInputElement> document.getElementById('control-search');
+    this.ctrlSearchCount = document.getElementById('control-search-count');
+
+    this.ctrlSearch.addEventListener('keydown', (e: KeyboardEvent) => {
+      if(e.key === 'Enter') {
+        e.preventDefault();
+        this.cmdSearch();
+      } else if(e.key === 'Escape') {
+        e.preventDefault();
+        this.ctrlSearch.blur();
+        App.mainHTMLCanvas.focus();
+      }
+    });
+    // A changed query starts over at the first match.
+    this.ctrlSearch.addEventListener('input', () => {
+      this.lastSearchRoom = null;
+      this.ctrlSearchCount.textContent = '';
+    });
+    // The animation class must be removed so that it can play again.
+    this.ctrlSearch.parentElement.addEventListener('animationend', () => {
+      this.ctrlSearch.parentElement.classList.remove('no-match');
+    });
+    document.getElementById('control-search-button').addEventListener('click', () => { this.cmdSearch(); });
+    this.setupStatusTooltip('control-search-button', 'Find room (Ctrl/⌘+F)');
+
+    // Ctrl+F focuses the search box from anywhere in the app.
+    document.addEventListener('keydown', (e: KeyboardEvent) => {
+      if((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'f') {
+        e.preventDefault();
+        this.ctrlSearch.focus();
+        this.ctrlSearch.select();
+      }
+    });
+  }
+
+  // Lowercase and strip diacritics, so that "cafe" finds "Café".
+  private normalizeSearchText(str: string): string {
+    return (str ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  }
+
+  // Find the next room whose name or subtitle contains the search query,
+  // then select it and pan it into the center of the view. Repeated
+  // searches cycle through all matches in reading order
+  // (top to bottom, left to right).
+  cmdSearch() {
+    const query = this.normalizeSearchText(this.ctrlSearch.value.trim());
+    if(query === '') return;
+
+    const matches = App.map.rooms
+      .filter(room =>
+        this.normalizeSearchText(room.name).includes(query) ||
+        this.normalizeSearchText(room.subtitle).includes(query))
+      .sort((a, b) => (a.y - b.y) || (a.x - b.x));
+
+    if(matches.length === 0) {
+      this.lastSearchRoom = null;
+      this.ctrlSearchCount.textContent = '';
+      // Restart the flash animation, even if it is still playing.
+      const field = this.ctrlSearch.parentElement;
+      field.classList.remove('no-match');
+      void field.offsetWidth;
+      field.classList.add('no-match');
+      return;
+    }
+
+    // Continue after the previous match. If that room no longer matches
+    // (or no longer exists), indexOf returns -1 and we start at the first.
+    const index = (matches.indexOf(this.lastSearchRoom) + 1) % matches.length;
+    const room = matches[index];
+    this.lastSearchRoom = room;
+    this.ctrlSearchCount.textContent = `${index + 1}/${matches.length}`;
+
+    this.selectRoom(room);
+    this.centerOn(room.x + room.width / 2, room.y + room.height / 2);
+  }
+
+  // Pan so that world coordinates (x, y) are at the center of the view,
+  // keeping the current zoom level.
+  private centerOn(x: number, y: number) {
+    App.centerX = -x * App.zoom * App.devicePixelRatio;
+    App.centerY = -y * App.zoom * App.devicePixelRatio;
     this.refresh(true);
   }
 

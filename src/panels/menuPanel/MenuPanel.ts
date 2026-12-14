@@ -205,7 +205,11 @@ export class MenuPanel extends Panel {
                 <tr>
                   <td><kbd>Esc</kbd></td>
                   <td>Unselect all</td>
-                </tr>        
+                </tr>
+                <tr>
+                  <td><kbd>Ctrl/⌘</kbd><kbd>F</kbd></td>
+                  <td>Find room</td>
+                </tr>
                 <tr>
                   <td><kbd>Ctrl/⌘</kbd><kbd>C</kbd></td>
                   <td>Copy selection</td>
