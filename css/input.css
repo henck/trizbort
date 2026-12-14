@@ -66,9 +66,28 @@ input[type=radio] + label {
   color: inherit;
 }
 
+/* A checkbox inside its label (IdCheck): center the box on the text line.
+   vertical-align: middle aligns to the font's x-height, leaving the box a
+   little low. */
+.form-check label {
+  display: inline-flex;
+  align-items: center;
+
+  & input[type=checkbox] {
+    margin-right: 5px;
+  }
+}
+
 .form-check {
   margin-top: 10px;
   margin-bottom: 10px;
+}
+
+/* Several checkboxes side by side (e.g. Dark, Start room, End room). */
+.check-row {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 20px;
 }
 
 button {
