@@ -69,6 +69,16 @@ export default defineConfig({
       registerType: 'prompt',
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2,ico}'],
+        // The PDF export's libraries (jsPDF, svg2pdf.js) and jsPDF's optional
+        // dependencies (html2canvas, canvg, DOMPurify) are loaded on demand,
+        // when a PDF is exported; don't make every visitor download them.
+        globIgnores: [
+          '**/jspdf.es.min-*.js',
+          '**/svg2pdf.es.min-*.js',
+          '**/html2canvas.esm-*.js',
+          '**/index.es-*.js',
+          '**/purify.es-*.js',
+        ],
       },
       manifest: {
         name: 'Trizbort.io',

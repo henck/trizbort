@@ -8,6 +8,7 @@ import { Panel }  from '../'
 import { Map } from '../../models';
 import { PngExporter } from '../../PngExporter';
 import { SvgExporter } from '../../SvgExporter';
+import { PdfExporter } from '../../PdfExporter';
 import { IdGuide, Window, IdToast } from '../../controls';
 import { addScrollbar } from '../../util/scrollbar';
 
@@ -47,6 +48,7 @@ export class MenuPanel extends Panel {
     this.createMenuItem('#menu-import', () => { this.actionImportMap(); });
     this.createMenuItem('#menu-image', () => { this.actionExportPNG(); });
     this.createMenuItem('#menu-svg', () => { this.actionExportSvg(); });
+    this.createMenuItem('#menu-pdf', () => { this.actionExportPdf(); });
 
     this.createMenuItem('#menu-map', () => { this.actionMapSettings(); });
     this.createMenuItem('#menu-render', () => { this.actionRenderSettings(); });
@@ -105,6 +107,18 @@ export class MenuPanel extends Panel {
     new SvgExporter(App.map).export();
     this.close();
     IdToast.toast("Map exported as SVG.");
+  }
+
+  // PDF export loads its libraries and fonts first, so it takes a moment;
+  // report when it is done (or failed).
+  actionExportPdf() {
+    this.close();
+    new PdfExporter(App.map).export()
+      .then(() => IdToast.toast("Map exported as PDF."))
+      .catch((error) => {
+        console.error('PDF export failed', error);
+        IdToast.toast("PDF export failed.");
+      });
   }
 
   actionNewMap() {

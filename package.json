@@ -13,7 +13,9 @@
   "license": "MIT",
   "dependencies": {
     "file-saver": "^2.0.5",
-    "simplebar": "^6.3.3"
+    "jspdf": "^4.2.1",
+    "simplebar": "^6.3.3",
+    "svg2pdf.js": "^2.9.0"
   },
   "devDependencies": {
     "@types/file-saver": "^2.0.7",

@@ -22,17 +22,23 @@ export class SvgExporter {
   // Export the current map to an SVG file.
   //
   public async export() {
+    this.download(await this.createSvg());
+  }
+
+  //
+  // Create the SVG for the current map, as text. With embedFonts, the
+  // fonts are embedded (as base64 woff2), so the file shows correctly
+  // anywhere. The PDF exporter leaves them out: it embeds its own.
+  //
+  public async createSvg(embedFonts: boolean = true): Promise<string> {
     // Calculate bounding box
     this.calculateBounds();
 
     // Load fonts as base64
-    const fontStyles = await this.loadFonts();
+    const fontStyles = embedFonts ? await this.loadFonts() : '';
 
     // Generate SVG content
-    const svg = this.generateSvg(fontStyles);
-
-    // Download
-    this.download(svg);
+    return this.generateSvg(fontStyles);
   }
 
   //
