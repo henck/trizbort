@@ -70,13 +70,16 @@ export class RoomView extends BoxView {
     canvas.clip();
     // Path from makeShape above survives clip(), no need to recreate
     if(this.room.dark) {
-      let darknessSize = this.room.map.settings.room.darknessSize;
+      // A triangle in the top-right corner. Its sides are darknessSize % of
+      // the room's shorter side, so it stays in proportion on tall rooms.
+      // (SvgExporter draws it the same way.)
+      let stripe = Math.min(this.room.width, this.room.height) * this.room.map.settings.room.darknessSize / 100;
       canvas
         .fillStyle(this.room.map.settings.room.darkColor)
         .beginPath()
         .moveTo(this.room.width, 0)
-        .lineTo(this.room.width - this.room.height * darknessSize / 100, 0)
-        .lineTo(this.room.width, this.room.height * darknessSize / 100)
+        .lineTo(this.room.width - stripe, 0)
+        .lineTo(this.room.width, stripe)
         .fill();
     }
 

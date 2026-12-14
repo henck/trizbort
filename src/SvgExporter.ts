@@ -464,7 +464,8 @@ export class SvgExporter {
     // Darkness indicator (diagonal stripe in top-right)
     if (room.dark) {
       const darkColor = this.map.settings.room.darkColor;
-      const stripeSize = Math.min(room.width, room.height) * 0.3;
+      // As in RoomView: darknessSize % of the room's shorter side.
+      const stripeSize = Math.min(room.width, room.height) * this.map.settings.room.darknessSize / 100;
       parts.push(`    <clipPath id="dark-clip-${room.id}">`);
       parts.push(`      <path d="${path}"/>`);
       parts.push(`    </clipPath>`);
