@@ -50,6 +50,23 @@ textarea + .input-line {
   margin-bottom: 12px;
 }
 
+/* Drop-down list (e.g. a room's region), in the same style as text inputs:
+   no box, an underline (.input-line) that turns primary on hover/focus. */
+select {
+  display: block;
+  width: 100%;
+  border: none;
+  padding: 5px 0;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+  cursor: pointer;
+}
+
+select:focus + .input-line,
+select:hover + .input-line,
 input:focus + .input-line,
 input:hover + .input-line,
 textarea:focus + .input-line,

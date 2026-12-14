@@ -1,4 +1,4 @@
-import { Map, Room, Connector } from '../models'
+import { Map, Room, Connector, Region } from '../models'
 import { Direction, LineStyle, RoomShape } from '../enums'
 
 export class MapXMLLoader {
@@ -27,6 +27,62 @@ export class MapXMLLoader {
     return value;
   }
 
+  // Regions of the map being loaded, by lowercase name. NoRegion is not
+  // included: its colors become the map's default room colors instead.
+  private static regions: globalThis.Map<string, Region> = new globalThis.Map();
+  // Files before 1.5.8.3 wrote white for "no room color of its own".
+  private static whiteMeansUnset = false;
+
+  // A color from a .trizbort file (#RRGGBB or a named color, which CSS
+  // shares with .NET), or null if it is empty or not a valid color.
+  private static color(value: string): string {
+    if(!value) return null;
+    value = value.trim();
+    if(value === '') return null;
+    if(typeof CSS !== 'undefined' && CSS.supports && !CSS.supports('color', value)) return null;
+    return value;
+  }
+
+  // A room's own color attribute, or null if it has none.
+  private static roomColor(node: Element, name: string): string {
+    const value = this.color(node.getAttribute(name));
+    if(value && this.whiteMeansUnset && /^#?fff(fff)?$|^white$/i.test(value)) return null;
+    return value;
+  }
+
+  // Read <settings><regions>: <Region1 Name="Region1" TextColor="MidnightBlue">Lime</Region1>.
+  // The element name has spaces replaced by "____"; the Name attribute holds
+  // the real name. Each region becomes a map region with its fill color
+  // (Trizbort.io regions have no text color). NoRegion's colors become the
+  // map's default room fill and name colors.
+  private static loadRegions(map: Map, trizbort: Element) {
+    this.regions = new globalThis.Map();
+    const regionsNode = trizbort.querySelector('settings regions');
+    if(!regionsNode) return;
+    for(let i = 0; i < regionsNode.children.length; i++) {
+      const node = regionsNode.children[i];
+      const name = node.getAttribute('Name') || node.getAttribute('name') || node.nodeName.replace(/____/g, ' ');
+      const fill = this.color(node.textContent);
+      const text = this.color(node.getAttribute('TextColor') || node.getAttribute('textColor'));
+      if(name.toLowerCase() === 'noregion') {
+        if(fill) map.settings.room.fillColor = fill;
+        if(text) map.settings.room.nameColor = text;
+      } else {
+        this.regions.set(name.toLowerCase(), map.addRegion(name, fill || map.settings.room.fillColor));
+      }
+    }
+  }
+
+  // Is version a (dotted) version before minimum?
+  private static versionBefore(version: string, minimum: string): boolean {
+    const a = (version || '').split('.').map((n) => parseInt(n) || 0);
+    const b = minimum.split('.').map((n) => parseInt(n) || 0);
+    for(let i = 0; i < Math.max(a.length, b.length); i++) {
+      if((a[i] || 0) != (b[i] || 0)) return (a[i] || 0) < (b[i] || 0);
+    }
+    return false;
+  }
+
   private static loadRoom(map: Map, node: Element) {
     /* let r = new Room();
     XmlMap.load(r, node);
@@ -45,10 +101,20 @@ export class MapXMLLoader {
     room.lineStyle = this.getAttr(node, 'borderstyle', map.settings.room.lineStyle, (s:string) => { return LineStyle.fromString(s); });
     room.dark = this.getAttr(node, 'isDark', false, (s:string) => { return s == 'yes'; });
     room.endroom = this.getAttr(node, 'isEndRoom', false, (s:string) => { return s == 'yes'; });
-    room.fillColor = this.getAttr(node, 'roomFill', map.settings.room.fillColor);
-    room.borderColor = this.getAttr(node, 'roomBorder', map.settings.room.borderColor);
-    room.nameColor = this.getAttr(node, 'roomLargeText', map.settings.room.nameColor);
-    room.subtitleColor = this.getAttr(node, 'roomSubtitleColor', map.settings.room.subtitleColor);
+    // The room's region (desktop Trizbort compares names case-insensitively).
+    // A room's own color (if set) wins over its region's fill color; unset
+    // colors are left unset, so the room follows its region and the render
+    // settings.
+    const region = this.regions.get((node.getAttribute('region') || '').toLowerCase());
+    if(region) room.region = region.id;
+    const fill = this.roomColor(node, 'roomFill');
+    const name = this.roomColor(node, 'roomLargeText');
+    const border = this.roomColor(node, 'roomBorder');
+    const subtitle = this.roomColor(node, 'roomSubtitleColor');
+    if(fill) room.fillColor = fill;
+    if(name) room.nameColor = name;
+    if(border) room.borderColor = border;
+    if(subtitle) room.subtitleColor = subtitle;
     room.rounding = this.getAttr(node, 'cornerTopLeft', map.settings.room.rounding, parseInt);
 
     // Room shapes:
@@ -112,6 +178,11 @@ export class MapXMLLoader {
     map.settings.grid.snap = this.getContent(trizbort, 'settings grid snapTo', map.settings.grid.snap, (s: string) => { return s == 'yes' });
     map.settings.grid.size = this.getContent(trizbort, 'settings grid size', map.settings.grid.size, parseInt);
 
+    map.settings.grid.background = this.getContent(trizbort, 'settings colors canvas', map.settings.grid.background);
+    map.settings.grid.color = this.getContent(trizbort, 'settings colors grid', map.settings.grid.color);
+    // Older files (before regions) have global fill and room name colors.
+    map.settings.room.fillColor = this.getContent(trizbort, 'settings colors fill', map.settings.room.fillColor);
+    map.settings.room.nameColor = this.getContent(trizbort, 'settings colors largeText', map.settings.room.nameColor);
     map.settings.room.borderColor = this.getContent(trizbort, 'settings colors border', map.settings.room.borderColor);
     map.settings.room.subtitleColor = this.getContent(trizbort, 'settings colors subTitle', map.settings.room.subtitleColor);
     map.settings.room.startRoomColor = this.getContent(trizbort, 'settings colors startRoom', map.settings.room.startRoomColor);
@@ -121,6 +192,10 @@ export class MapXMLLoader {
     map.settings.connector.color = this.getContent(trizbort, 'settings colors line', map.settings.connector.color);
     map.settings.connector.lineWidth = this.getContent(trizbort, 'settings lines width', map.settings.connector.lineWidth, parseInt);
     map.settings.connector.stalk = this.getContent(trizbort, 'settings rooms connectionStalkLength', map.settings.connector.stalk, parseInt);
+
+    // Regions (and the version quirk) must be known before rooms are loaded.
+    this.whiteMeansUnset = this.versionBefore(trizbort.getAttribute('version'), '1.5.8.3');
+    this.loadRegions(map, trizbort);
 
     // Process rooms.
     let roomNodes = mapNode.querySelectorAll("room");

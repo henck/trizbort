@@ -11,6 +11,7 @@ export class RoomPanel extends Panel implements Subscriber {
 
   private ctrlName: IdInput;
   private ctrlSubtitle: IdInput;
+  private ctrlRegion: HTMLSelectElement;
   private ctrlDark: IdCheck;
   private ctrlStartroom: IdCheck;
   private ctrlEndroom: IdCheck;
@@ -38,6 +39,16 @@ export class RoomPanel extends Panel implements Subscriber {
       }
     });
     this.ctrlSubtitle = new IdInput('.js-subtitle', this.elem).addEventListener('input', () => { this.room.subtitle = this.ctrlSubtitle.value; });
+    // Region. The dropdown shows where the room's fill comes from: a region,
+    // "(none)" (the map default), or "Custom color" (a color of its own).
+    // Choosing a region or "(none)" clears the room's own fill color.
+    this.ctrlRegion = this.elem.querySelector('.js-region');
+    this.ctrlRegion.addEventListener('change', () => {
+      this.room.fillColor = undefined;
+      this.room.region = this.ctrlRegion.value;
+      this.fillRegions();
+      Dispatcher.notify(AppEvent.Redraw, null);
+    });
     this.ctrlDark = new IdCheck('.js-dark', this.elem).addEventListener('input', () => { this.room.dark = this.ctrlDark.checked; })
     this.ctrlStartroom = new IdCheck('.js-startroom', this.elem).addEventListener('input', () => { this.room.setStartRoom(this.ctrlStartroom.checked); })
     this.ctrlEndroom = new IdCheck('.js-endroom', this.elem).addEventListener('input', () => { this.room.endroom = this.ctrlEndroom.checked; })
@@ -166,6 +177,33 @@ export class RoomPanel extends Panel implements Subscriber {
     this.ctrlRounding.disabled = this.room.shape != RoomShape.Rectangle;
   }
 
+
+  // Fill the region dropdown with the map's regions, and select the room's.
+  private fillRegions() {
+    this.ctrlRegion.innerHTML = '';
+    const none = document.createElement('option');
+    none.value = '';
+    none.textContent = '(none)';
+    this.ctrlRegion.appendChild(none);
+    App.map.regions.forEach((region) => {
+      const option = document.createElement('option');
+      option.value = region.id;
+      option.textContent = region.name;
+      this.ctrlRegion.appendChild(option);
+    });
+    if(this.room.hasOwnFillColor) {
+      const custom = document.createElement('option');
+      custom.value = RoomPanel.CUSTOM_COLOR;
+      custom.textContent = 'Custom color';
+      custom.disabled = true;
+      this.ctrlRegion.appendChild(custom);
+      this.ctrlRegion.value = RoomPanel.CUSTOM_COLOR;
+    } else {
+      this.ctrlRegion.value = App.map.findRegion(this.room.region) ? this.room.region : '';
+    }
+  }
+
+  private static readonly CUSTOM_COLOR = '#custom';
   notify(event: AppEvent, obj: any) {
     // The map was replaced: what this panel shows is stale.
     if(event == AppEvent.Replace) {
@@ -186,6 +224,7 @@ export class RoomPanel extends Panel implements Subscriber {
         // Show room data.
         this.ctrlName.value = room.name; 
         this.ctrlSubtitle.value = room.subtitle;
+        this.fillRegions();
         this.ctrlDark.checked = room.dark;
         this.ctrlStartroom.checked = room.isStartRoom();
         this.ctrlEndroom.checked = room.endroom;
@@ -234,7 +273,7 @@ export class RoomPanel extends Panel implements Subscriber {
   }
 
   setRoomColor(color:string) {
-    if(this.colorType == 'fill') this.room.fillColor = color;
+    if(this.colorType == 'fill') { this.room.fillColor = color; this.fillRegions(); }
     if(this.colorType == 'border') this.room.borderColor = color;
     if(this.colorType == 'name') this.room.nameColor = color;
     if(this.colorType == 'subtitle') this.room.subtitleColor = color;

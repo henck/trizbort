@@ -1,4 +1,4 @@
-import { Model, Room, MapSettings, Connector, Block, Note } from './'
+import { Model, Room, MapSettings, Connector, Block, Note, Region } from './'
 
 export class Map {
   title: string;
@@ -7,6 +7,7 @@ export class Map {
   elements: Model[];
   startRoom: Room;
   settings: MapSettings;
+  regions: Region[];
 
   constructor() {
     this.settings = new MapSettings();
@@ -15,6 +16,7 @@ export class Map {
     this.description = "";
     this.elements = new Array();
     this.startRoom = null;
+    this.regions = [];
   }
 
   clone(from: Map) {
@@ -88,6 +90,30 @@ export class Map {
     if((iSrc < iDst) && (src instanceof Connector) && (dst instanceof Connector)) return true;
 
     return false;
+  }
+
+  //
+  // Regions
+  //
+  findRegion(id: string): Region {
+    if(!id) return undefined;
+    return this.regions.find((region) => region.id == id);
+  }
+
+  addRegion(name: string, color: string): Region {
+    let id: string;
+    do {
+      id = 'r' + Math.random().toString(36).slice(2, 10);
+    } while(this.findRegion(id));
+    const region: Region = { id, name, color };
+    this.regions.push(region);
+    return region;
+  }
+
+  // Remove a region; its rooms are no longer in any region.
+  removeRegion(id: string) {
+    this.regions = this.regions.filter((region) => region.id != id);
+    this.rooms.forEach((room) => { if(room.region == id) room.region = undefined; });
   }
 
   //

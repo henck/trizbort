@@ -14,6 +14,7 @@ export class Room extends Box {
   protected _endroom: boolean;          // Is this an end room?
   protected _nameColor: string;         // Color to draw room's name in
   protected _subtitleColor: string;     // Color to draw room's subtitle in
+  protected _region: string;            // Id of the room's region (Map.regions), if any
 
   objects: Obj[];
 
@@ -182,16 +183,40 @@ export class Room extends Box {
    * @returns HTML color
    */  
   get fillColor() {
-    return this._fillColor ?? this.map.settings.room.fillColor;
+    // Own color, else the region's color, else the map default.
+    return this._fillColor ?? this.map.findRegion?.(this._region)?.color ?? this.map.settings.room.fillColor;
   }
 
   /**
-   * Sets the color to fill the room background with.
-   * @param color HTML color, or null to revert to default from map settings
+   * Id of the region this room is in (see Map.regions), or undefined.
+   */
+  get region(): string {
+    return this._region;
+  }
+
+  set region(id: string) {
+    this._region = id || undefined;
+    this.setDirty();
+  }
+
+  /**
+   * Sets the color to fill the room background with. A room is filled either
+   * by its region or by its own color, so setting a color of its own takes
+   * the room out of its region.
+   * @param color HTML color, or null to revert to the region or map default
    */
   set fillColor(color: string) {
     this._fillColor = color;
+    if(color) this._region = undefined;
     this.setDirty();
+  }
+
+  /**
+   * Does the room have a fill color of its own (rather than its region's or
+   * the map default)?
+   */
+  get hasOwnFillColor(): boolean {
+    return this._fillColor != null;
   }
 
   /**
