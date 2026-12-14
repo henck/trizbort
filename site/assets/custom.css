@@ -18,18 +18,24 @@
   }
 }
 
-/* Hero Banner (home page) */
-.hero-banner {
-  background-image: linear-gradient(to bottom, transparent 70%, var(--pico-background-color) 100%), url('/assets/home.jpg');
-  background-size: cover, cover;
-  background-position: center, center;
+/* Banners (home page and blog posts): an abstract background of soft glows
+   in the accent colors over a faint map grid, fading into the page. */
+.hero-banner,
+.post-banner {
+  background-color: #2a2a2c;
+  background-image:
+    linear-gradient(to bottom, transparent 55%, var(--pico-background-color) 100%),
+    radial-gradient(ellipse 55% 90% at 12% 15%, rgba(120, 176, 160, 0.32), transparent 70%),
+    radial-gradient(ellipse 45% 80% at 88% 25%, rgba(255, 209, 82, 0.16), transparent 70%),
+    radial-gradient(ellipse 40% 60% at 55% 90%, rgba(120, 176, 160, 0.12), transparent 70%),
+    linear-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+  background-size: auto, auto, auto, auto, 32px 32px, 32px 32px;
+  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat, repeat;
+  background-position: center;
 }
 
-/* Post Banner (blog posts) */
 .post-banner {
-  background-image: linear-gradient(to bottom, transparent 70%, var(--pico-background-color) 100%), url('/assets/hero1.jpg');
-  background-size: cover, cover;
-  background-position: center, center;
   padding-bottom: 11rem;
 }
 
