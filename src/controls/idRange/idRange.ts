@@ -6,6 +6,7 @@ import { AppEvent } from "../../enums";
 // IdRange support the following data-attributes:
 // - data-min: Min value (default 0)
 // - data-max: Max value (default 100)
+// - data-step: Step between values (default 1)
 // - data-label: Input label
 // 
 export class IdRange extends Control {
@@ -24,12 +25,14 @@ export class IdRange extends Control {
     if(!min) min = "0";
     let max = this.elem.dataset.max;
     if(!max) max = "100";
+    let step = this.elem.dataset.step;
+    if(!step) step = "1";
 
     // Get label attribute:
     let label = this.elem.dataset.label;    
 
     // Expand a handlebars template into the top element.
-    this.elem.innerHTML = Handlebars.templates.idRange({ min: min, max: max, label: label });
+    this.elem.innerHTML = Handlebars.templates.idRange({ min: min, max: max, step: step, label: label });
     this.input = this.elem.querySelector('input');
     this.label = this.elem.querySelector('.range-label');
 
