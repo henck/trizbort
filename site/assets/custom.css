@@ -355,3 +355,11 @@ blockquote strong {
   color: #ffcc00;
   font-weight: normal;
 }
+/* Keyboard keys: Pico pads them on all sides, which makes them taller than
+   the line of text they sit in. Keep the sides, trim the top and bottom.
+   The 1px side margins put 2px between keys of a combination (Ctrl F). */
+kbd {
+  padding: 0.1em 0.4em;
+  line-height: 1.2;
+  margin: 0 1px;
+}
