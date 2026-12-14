@@ -223,6 +223,10 @@ export class MenuPanel extends Panel {
                   <td>Box select</td>
                 </tr>
                 <tr>
+                  <td><kbd>Shift</kbd> <svg class="mouse"><use href="icons.svg#mouse-left"></use></svg> + drag</td>
+                  <td>Lasso select</td>
+                </tr>
+                <tr>
                   <td><kbd>Ctrl</kbd> <svg class="mouse"><use href="icons.svg#mouse-left"></use></svg></td>
                   <td>Add to selection</td>
                 </tr>

@@ -53,6 +53,9 @@ export class Editor implements Subscriber {
   // Was Ctrl held when the area selection started? Then the area adds to
   // the existing selection instead of replacing it.
   private selectAdds = false;
+  // Points of the lasso being drawn (Shift+drag on empty map), in world
+  // coordinates, or null when the area selection is a box.
+  private lassoPoints: { x: number, y: number }[] = null;
   private selectPosY: number;
   private scrollOffsetX: number;
   private scrollOffsetY: number;
@@ -339,12 +342,38 @@ export class Editor implements Subscriber {
   }
 
   drawSelectionArea() {
+    // Lasso: the freehand outline, closed back to its start.
+    if(this.lassoPoints) {
+      this.mainCanvas
+        .strokeStyle(Values.COLOR_SELECTION_LINE)
+        .fillStyle(Values.COLOR_SELECTION_AREA)
+        .beginPath()
+        .moveTo(this.lassoPoints[0].x, this.lassoPoints[0].y);
+      for(let i = 1; i < this.lassoPoints.length; i++) {
+        this.mainCanvas.lineTo(this.lassoPoints[i].x, this.lassoPoints[i].y);
+      }
+      this.mainCanvas.closePath().fill().stroke();
+      return;
+    }
 
     this.mainCanvas
       .strokeStyle(Values.COLOR_SELECTION_LINE)
       .fillStyle(Values.COLOR_SELECTION_AREA)
       .fillRect(this.selX, this.selY, this.selW, this.selH)
       .strokeRect(this.selX, this.selY, this.selW, this.selH);
+  }
+
+  // Is (x, y) inside the polygon? Even-odd ray casting: for a lasso that
+  // crosses itself (a figure eight), both loops count as inside. Fewer than
+  // 3 points enclose nothing.
+  private static isPointInPolygon(x: number, y: number, points: { x: number, y: number }[]): boolean {
+    if(points.length < 3) return false;
+    let inside = false;
+    for(let i = 0, j = points.length - 1; i < points.length; j = i++) {
+      const a = points[i], b = points[j];
+      if((a.y > y) != (b.y > y) && x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x) inside = !inside;
+    }
+    return inside;
   }
 
   private renderView(view: View) {
@@ -704,6 +733,8 @@ export class Editor implements Subscriber {
     if(view === undefined) {
       if(!e.ctrlKey) App.selection.unselectAll();
       this.selectAdds = e.ctrlKey;
+      // Shift+drag draws a lasso instead of a box.
+      this.lassoPoints = e.shiftKey ? [{ x, y }] : null;
       App.mouseMode = MouseMode.Select;
       this.selectPosX = x;
       this.selectPosY = y;
@@ -843,6 +874,12 @@ export class Editor implements Subscriber {
         break;
 
       case MouseMode.Select:
+        // Extend the lasso, skipping points closer than a couple of screen
+        // pixels to the previous one.
+        if(this.lassoPoints) {
+          let last = this.lassoPoints[this.lassoPoints.length - 1];
+          if(Math.hypot(x - last.x, y - last.y) >= 2 / App.zoom) this.lassoPoints.push({ x, y });
+        }
         this.refresh(true);
         break;
 
@@ -948,8 +985,14 @@ export class Editor implements Subscriber {
       // selection area.
       case MouseMode.Select: {
         if(!this.selectAdds) App.selection.unselectAll();
-        const area = new Rect(this.selX, this.selY, this.selX + this.selW, this.selY + this.selH);
-        const contains = (px: number, py: number) => area.contains(px, py);
+        let contains: (px: number, py: number) => boolean;
+        if(this.lassoPoints) {
+          const points = this.lassoPoints;
+          contains = (px: number, py: number) => Editor.isPointInPolygon(px, py, points);
+        } else {
+          const area = new Rect(this.selX, this.selY, this.selX + this.selW, this.selY + this.selH);
+          contains = (px: number, py: number) => area.contains(px, py);
+        }
         for(let i = 0; i < this.views.length; i++) {
           if(!this.views[i].isSelected() && this.views[i].isEnclosedBy(contains)) {
             App.selection.add([this.views[i]]);
@@ -985,6 +1028,7 @@ export class Editor implements Subscriber {
     }
 
     this.connectTarget = null;
+    this.lassoPoints = null;
     App.mainHTMLCanvas.style.cursor = 'default';
     // After panning, return to the mode we were in (e.g. add room), which the
     // tool panel still shows. Everything else ends in NONE mode.
