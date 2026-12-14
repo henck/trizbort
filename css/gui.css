@@ -30,6 +30,44 @@ header {
   }
 }
 
+/* Main menu button: three bars that morph into a cross while the menu is
+   open (MenuPanel toggles the open class). */
+button.hamburger {
+  position: relative;
+  align-self: center;
+  flex-shrink: 0;
+  width: 20px;
+  height: 16px;
+  margin: 0 10px 0 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  cursor: pointer;
+
+  &:hover {
+    background: transparent;
+  }
+
+  & span {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: 2px;
+    border-radius: 1px;
+    background: #fff;
+    transition: transform 0.25s ease, opacity 0.2s ease, top 0.25s ease;
+  }
+
+  & span:nth-child(1) { top: 0; }
+  & span:nth-child(2) { top: 7px; }
+  & span:nth-child(3) { top: 14px; }
+
+  &.open span:nth-child(1) { top: 7px; transform: rotate(45deg); }
+  &.open span:nth-child(2) { opacity: 0; }
+  &.open span:nth-child(3) { top: 7px; transform: rotate(-45deg); }
+}
+
 #controls {
   position: absolute;
   right: 10px;

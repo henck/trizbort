@@ -19,14 +19,17 @@ export class MenuPanel extends Panel {
   private inputLoad: HTMLInputElement;
   private inputImport: HTMLInputElement;
 
+  // The hamburger button in the header. It shows a cross while the menu is open.
+  private btnMenu: HTMLElement;
+
   constructor() {
     super('menupanel', Handlebars.templates.MenuPanel, {});
 
     // The menu scrolls if its sections do not fit.
     addScrollbar(this.elem);
 
-    let btnMenu = document.querySelector('#menu');
-    btnMenu.addEventListener('click', () => {
+    this.btnMenu = document.querySelector('#menu');
+    this.btnMenu.addEventListener('click', () => {
       this.toggle();
     });
 
@@ -60,6 +63,20 @@ export class MenuPanel extends Panel {
 
     this.inputLoad.addEventListener('change', this.handleInputLoad);
     this.inputImport.addEventListener('change', this.handleInputImport);
+  }
+
+  open() {
+    super.open();
+    this.btnMenu.classList.add('open');
+    this.btnMenu.setAttribute('aria-expanded', 'true');
+  }
+
+  close() {
+    super.close();
+    // close() may run from the Panel constructor, before btnMenu is set.
+    if(!this.btnMenu) return;
+    this.btnMenu.classList.remove('open');
+    this.btnMenu.setAttribute('aria-expanded', 'false');
   }
 
   private handleInputLoad = () => {
