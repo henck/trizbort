@@ -17,6 +17,8 @@ module.exports = function(eleventyConfig) {
   eleventyConfig.addPassthroughCopy("assets/*.ico");
   eleventyConfig.addPassthroughCopy("assets/custom.css");
   eleventyConfig.addPassthroughCopy("app");
+  eleventyConfig.addPassthroughCopy("favicon.ico");
+  eleventyConfig.addPassthroughCopy("robots.txt");
 
   // Markdown configuration with attributes support (for {:class="btn"} syntax)
   const md = markdownIt({
