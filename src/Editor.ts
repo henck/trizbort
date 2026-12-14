@@ -47,6 +47,9 @@ export class Editor implements Subscriber {
   private scrollOffsetY: number;
   private scrollOriginX: number;
   private scrollOriginY: number;
+  // Mouse mode to return to when panning ends, so that panning does not
+  // cancel an add-room/note/block mode chosen in the tool panel.
+  private modeBeforeScroll: MouseMode = MouseMode.None;
   private dragOriginX: number = 0
   private dragOriginY: number = 0;
 
@@ -606,6 +609,7 @@ export class Editor implements Subscriber {
 
     // Mouse wheel OR right mouse button pressed. Start scrolling.
     if(e.which == 2 || e.which == 3) {
+      this.modeBeforeScroll = App.mouseMode;
       App.mouseMode = MouseMode.Scroll;
       this.scrollOffsetX = e.clientX;
       this.scrollOffsetY = e.clientY;
@@ -878,7 +882,14 @@ export class Editor implements Subscriber {
     }
 
     App.mainHTMLCanvas.style.cursor = 'default';
-    App.mouseMode = MouseMode.None;
+    // After panning, return to the mode we were in (e.g. add room), which the
+    // tool panel still shows. Everything else ends in NONE mode.
+    if(App.mouseMode == MouseMode.Scroll) {
+      App.mouseMode = this.modeBeforeScroll;
+      this.modeBeforeScroll = MouseMode.None;
+    } else {
+      App.mouseMode = MouseMode.None;
+    }
     Dispatcher.notify(AppEvent.Select, null);
   }
 
