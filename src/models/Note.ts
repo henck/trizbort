@@ -171,6 +171,21 @@ export class Note extends Box {
     this.setDirty();
   }    
 
+
+  /**
+   * Remove this note's own style (colors, line style and width, shape
+   * and so on), so that it uses the map's render settings again.
+   */
+  clearStyle() {
+    this._textColor = undefined;
+    this._fillColor = undefined;
+    this._borderColor = undefined;
+    this._rounding = undefined;
+    this._shape = undefined;
+    this._lineStyle = undefined;
+    this._lineWidth = undefined;
+    this.setDirty();
+  }
   clone(): Model {
     return this.cloneToTarget(new Note(new MapSettings()));
   }

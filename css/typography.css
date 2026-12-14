@@ -31,3 +31,11 @@ kbd {
   margin: 4px 0 6px 0;
   border-radius: 2px;
 }
+
+/* A short explanatory line in a panel, e.g. above a button. */
+p.hint {
+  font-size: 12.8px;
+  color: var(--color-text);
+  margin: 6px 0 10px 0;
+  user-select: none;
+}

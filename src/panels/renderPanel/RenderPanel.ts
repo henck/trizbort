@@ -1,5 +1,5 @@
 import { Subscriber, Dispatcher } from '../../Dispatcher'
-import { MapSettings } from '../../models';
+import { MapSettings, Room, Note, Block, Connector } from '../../models';
 import { AppEvent } from '../../enums/'
 import { App } from '../../App'
 import { Panel }  from '../'
@@ -90,6 +90,7 @@ export class RenderPanel extends Panel implements Subscriber {
     this.elem.querySelector('.js-theme-diagram').addEventListener('click', () => { this.applyTheme('diagram'); });
     this.elem.querySelector('.js-theme-obsidian').addEventListener('click', () => { this.applyTheme('obsidian'); });
     this.elem.querySelector('.js-theme-hand-drawn').addEventListener('click', () => { this.applyTheme('hand-drawn'); });
+    this.elem.querySelector('.js-restore-defaults').addEventListener('click', () => { this.restoreDefaults(); });
 
     this.ctrlRoomWidth = new IdRange('.js-room-width', this.elem).addEventListener('input', () => { App.map.settings.room.width = this.ctrlRoomWidth.value });
     this.ctrlRoomHeight = new IdRange('.js-room-height', this.elem).addEventListener('input', () => { App.map.settings.room.height = this.ctrlRoomHeight.value });
@@ -218,6 +219,23 @@ export class RenderPanel extends Panel implements Subscriber {
         this.close();
       }      
     }
+  }
+
+  // Remove the own styles of all elements on the map, after confirmation,
+  // so that they all follow the render settings. Can be undone.
+  restoreDefaults() {
+    new Window('Restore defaults',
+      'Remove the custom colors, line styles and widths, shapes, rounding and curves from all rooms, notes, blocks and connectors on this map, so that they all use the render settings? You can undo this.',
+      () => {
+        App.pushUndo();
+        App.map.elements.forEach((element) => {
+          if(element instanceof Room || element instanceof Note || element instanceof Block || element instanceof Connector) {
+            element.clearStyle();
+          }
+        });
+        Dispatcher.notify(AppEvent.Refresh, null);
+      },
+      () => {});
   }
 
   applyTheme(theme: string) {

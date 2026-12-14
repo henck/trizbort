@@ -135,6 +135,20 @@ export class Block extends Box {
     this.setDirty();
   }    
 
+
+  /**
+   * Remove this block's own style (colors, line style and width, shape
+   * and so on), so that it uses the map's render settings again.
+   */
+  clearStyle() {
+    this._fillColor = undefined;
+    this._borderColor = undefined;
+    this._rounding = undefined;
+    this._shape = undefined;
+    this._lineStyle = undefined;
+    this._lineWidth = undefined;
+    this.setDirty();
+  }
   clone(): Model {
     return this.cloneToTarget(new Block(new MapSettings()));
   }

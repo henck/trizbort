@@ -256,6 +256,19 @@ export class Connector extends Model {
     return this.dockStart && this.dockEnd;
   }
 
+
+  /**
+   * Remove this connector's own style (colors, line style and width, shape
+   * and so on), so that it uses the map's render settings again.
+   */
+  clearStyle() {
+    this._color = undefined;
+    this._lineStyle = undefined;
+    this._lineWidth = undefined;
+    this._isCurve = undefined;
+    this._curveStrength = undefined;
+    this.setDirty();
+  }
   clone(): Model {
     return this.cloneToTarget(new Connector(new MapSettings()));
   }  
