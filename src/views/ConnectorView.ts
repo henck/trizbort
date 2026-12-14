@@ -285,20 +285,24 @@ export class ConnectorView extends View {
     }
 
     // Draw name (if any)
+    // The name uses the same size as the start/end labels ("up", "dn"...),
+    // in a box sized to it. (SvgExporter draws it the same way.)
     if(this.connector.name) {
-      let textWidth = canvas.textWidth(this.connector.name, App.map.settings.basic.fontSize, App.map.settings.basic.fontFamily);
+      const nameSize = App.map.settings.basic.fontSize * ConnectorView.LABEL_FONT_FACTOR;
+      const textWidth = canvas.textWidth(this.connector.name, nameSize, App.map.settings.basic.fontFamily);
+      const padX = Math.round(nameSize * 0.35), boxHeight = Math.round(nameSize * 1.45);
       canvas
         .lineWidth(1)
         .lineDash(LineStyle.Solid)
         .strokeStyle('#000')
         .fillStyle('#fff')
-        .roundedRect(centerx - textWidth / 2 - 5, centery - 11, textWidth + 10, 20, 3)
+        .roundedRect(centerx - textWidth / 2 - padX, centery - boxHeight / 2 - 0.5, textWidth + padX * 2, boxHeight, 3)
         .fill()
         .stroke()
         .fillStyle('#333')
-        .fillText(this.connector.name, centerx, centery, 
-          App.map.settings.basic.fontSize,
-          App.map.settings.basic.fontFamily, 
+        .fillText(this.connector.name, centerx, centery,
+          nameSize,
+          App.map.settings.basic.fontFamily,
           TextAlign.Center, TextBaseline.Middle);
     }
 

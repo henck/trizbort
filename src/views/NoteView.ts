@@ -44,7 +44,9 @@ export class NoteView extends BoxView {
       .fillStyle(this.note.fillColor)
       .fill();
 
-    // Note fold (drawn using clipping, constant size)
+    // Note fold (drawn using clipping, constant size). The clip is removed
+    // again afterwards, or it would cut the border below to its inner half.
+    canvas.save();
     canvas.clip();
     this.makeShape(canvas, false);
     let foldSize = Values.DIMEN_NOTE_FOLD;
@@ -55,6 +57,7 @@ export class NoteView extends BoxView {
       .moveTo(this.note.width - foldSize, 0)
       .lineTo(this.note.width, foldSize)
       .stroke();
+    canvas.restore();
 
     // Note border:
     if(this.note.lineStyle != LineStyle.None) {

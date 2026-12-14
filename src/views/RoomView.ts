@@ -6,7 +6,8 @@ import { IScreen, TextBaseline, TextAlign } from '../drawing/IScreen'
 
 export class RoomView extends BoxView {
   static SUBTITLE_SIZE_FACTOR = 0.8;
-  static OBJECT_FONT_FACTOR = 0.8;
+  // Objects use the same size as connector labels (ConnectorView.LABEL_FONT_FACTOR).
+  static OBJECT_FONT_FACTOR = 0.7;
 
   room: Room;
 
@@ -108,7 +109,7 @@ export class RoomView extends BoxView {
     // Room subtitle
     if(this.room.subtitle) {
       canvas
-        .fillStyle(this.room.subtitle)
+        .fillStyle(this.room.subtitleColor)
         .drawTextBottom(0, 0, this.room.width, this.room.height - 5, 
           App.map.settings.basic.fontSize * RoomView.SUBTITLE_SIZE_FACTOR, 
           App.map.settings.basic.fontFamily, this.room.subtitle);
@@ -116,7 +117,7 @@ export class RoomView extends BoxView {
 
     // Objects in room
     let x = this.room.width * 0.8;
-    let y = this.room.height + 20;
+    let y = this.room.height + 14;  // first line's center, below the room (SvgExporter.objectLines too)
     canvas.fillStyle(this.room.nameColor)
     this.drawObjects(canvas, x, y, this.room.objects);
 

@@ -427,7 +427,9 @@ export class Canvas implements IScreen {
       for (let n = 0; n < words.length; n++) {
         const testLine = line + words[n] + ' ';
         const metrics = this.ctx.measureText(testLine);
-        const testWidth = metrics.width * App.devicePixelRatio;
+        // measureText works in the context's own units, which are map units
+        // (Canvas.scale already includes the device pixel ratio).
+        const testWidth = metrics.width;
         if (testWidth > maxWidth && n > 0) {
           lines.push(line.trim());
           line = words[n] + ' ';
@@ -495,7 +497,8 @@ export class Canvas implements IScreen {
       for (let i = 0; i < words.length; i++) {
         const word = words[i];
         const wordWithSpace = i < words.length - 1 ? word + ' ' : word;
-        const wordWidth = this.ctx.measureText(wordWithSpace).width * App.devicePixelRatio;
+        // In map units already (see above): no device pixel ratio here.
+        const wordWidth = this.ctx.measureText(wordWithSpace).width;
 
         if (currentWidth + wordWidth > maxWidth && currentLine.length > 0) {
           // Start new line

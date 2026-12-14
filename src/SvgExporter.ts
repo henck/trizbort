@@ -286,12 +286,14 @@ export class SvgExporter {
         return `M ${cx - rx} ${cy} A ${rx} ${ry} 0 1 1 ${cx + rx} ${cy} A ${rx} ${ry} 0 1 1 ${cx - rx} ${cy} Z`;
 
       case RoomShape.Octagon:
-        const cut = Math.min(w, h) * 0.25;
-        return `M ${x + cut} ${y} L ${x + w - cut} ${y} L ${x + w} ${y + cut} L ${x + w} ${y + h - cut} L ${x + w - cut} ${y + h} L ${x + cut} ${y + h} L ${x} ${y + h - cut} L ${x} ${y + cut} Z`;
+        // As Canvas.octagon: corners cut by a quarter of the width and a quarter of the height.
+        const cx4 = w * 0.25, cy4 = h * 0.25;
+        return `M ${x} ${y + cy4} L ${x + cx4} ${y} L ${x + w - cx4} ${y} L ${x + w} ${y + cy4} L ${x + w} ${y + h - cy4} L ${x + w - cx4} ${y + h} L ${x + cx4} ${y + h} L ${x} ${y + h - cy4} Z`;
 
       default: // Rectangle with optional rounding
         if (r > 0) {
-          return `M ${x + r} ${y} L ${x + w - r} ${y} Q ${x + w} ${y} ${x + w} ${y + r} L ${x + w} ${y + h - r} Q ${x + w} ${y + h} ${x + w - r} ${y + h} L ${x + r} ${y + h} Q ${x} ${y + h} ${x} ${y + h - r} L ${x} ${y + r} Q ${x} ${y} ${x + r} ${y} Z`;
+          // Circular corners, as Canvas.roundedRect draws them with arcTo.
+          return `M ${x + r} ${y} L ${x + w - r} ${y} A ${r} ${r} 0 0 1 ${x + w} ${y + r} L ${x + w} ${y + h - r} A ${r} ${r} 0 0 1 ${x + w - r} ${y + h} L ${x + r} ${y + h} A ${r} ${r} 0 0 1 ${x} ${y + h - r} L ${x} ${y + r} A ${r} ${r} 0 0 1 ${x + r} ${y} Z`;
         }
         return `M ${x} ${y} L ${x + w} ${y} L ${x + w} ${y + h} L ${x} ${y + h} Z`;
     }
@@ -348,7 +350,19 @@ export class SvgExporter {
   // measure with, so use average glyph widths (as a fraction of the font size)
   // for a proportional sans-serif font.
   //
+  //
+  // Width of text in the map's font. Measured on a canvas with the same font
+  // the editor uses (as Canvas.textWidth does), so text wraps exactly as in
+  // the editor. Falls back to an estimate if no canvas is available.
+  //
+  private measureContext: CanvasRenderingContext2D = null;
+
   private textWidth(text: string, fontSize: number, bold: boolean = false): number {
+    if (!this.measureContext) this.measureContext = document.createElement('canvas').getContext('2d');
+    if (this.measureContext) {
+      this.measureContext.font = `${bold ? 'bold ' : ''}${fontSize}px ${this.map.settings.basic.fontFamily}`;
+      return this.measureContext.measureText(text).width;
+    }
     let w = 0;
     for (const ch of text) {
       if ("iljI.,:;'!|".includes(ch)) w += 0.28;
@@ -428,13 +442,14 @@ export class SvgExporter {
   //
   // The room's objects (and their contents, indented) as text lines, placed as RoomView.drawObjects does.
   private objectLines(room: Room): { text: string, x: number, y: number, size: number }[] {
-    const size = this.map.settings.basic.fontSize * 0.68;  // smaller than the editor (RoomView.OBJECT_FONT_FACTOR 0.8)
+    // Same font size, position and line spacing as RoomView.drawObjects.
+    const size = this.map.settings.basic.fontSize * 0.7;  // RoomView.OBJECT_FONT_FACTOR (label size)
     const lines: { text: string, x: number, y: number, size: number }[] = [];
-    let y = room.y + room.height + 12;
+    let y = room.y + room.height + 14;
     const walk = (objs: any[], x: number) => {
       for (const obj of objs || []) {
         lines.push({ text: obj.name, x, y, size });
-        y += 12;
+        y += 14;
         walk(obj.content, x + 10);
       }
     };
@@ -484,16 +499,16 @@ export class SvgExporter {
     const cx = room.x + room.width / 2;
     const cy = room.y + room.height / 2;
 
-    const margin = this.map.settings.room.margin || 0;
-    parts.push(this.renderWrappedText(room.name, cx, cy, room.width - margin * 2, fontSize, fontFamily, room.nameColor));
+    // Name and subtitle wrap to the full room width, as in RoomView (Canvas.drawText).
+    parts.push(this.renderWrappedText(room.name, cx, cy, room.width, fontSize, fontFamily, room.nameColor));
 
     // Subtitle with markdown support, word-wrapped and aligned to the bottom (like the editor)
     if (room.subtitle) {
       const subtitleSize = fontSize * 0.8;
-      const lines = this.wrapText(room.subtitle, room.width - margin * 2, subtitleSize).length;
+      const lines = this.wrapText(room.subtitle, room.width, subtitleSize).length;
       const lineHeight = Math.ceil(subtitleSize) + 1;
       const sy = room.y + room.height - 5 - lineHeight / 2 - (lines - 1) * lineHeight / 2;
-      parts.push(this.renderWrappedText(room.subtitle, cx, sy, room.width - margin * 2, subtitleSize, fontFamily, room.subtitleColor));
+      parts.push(this.renderWrappedText(room.subtitle, cx, sy, room.width, subtitleSize, fontFamily, room.subtitleColor));
     }
 
     // Objects in the room: a left-aligned list below the room's bottom right, as the editor draws it (RoomView)
@@ -525,7 +540,7 @@ export class SvgExporter {
     parts.push(`    <path d="${path}" fill="${note.fillColor}" stroke="none"/>`);
 
     // Fold corner (diagonal line in corner)
-    const foldSize = note.height * 0.15;
+    const foldSize = Values.DIMEN_NOTE_FOLD;  // constant, as in NoteView
     parts.push(`    <line x1="${note.x + note.width - foldSize}" y1="${note.y}" x2="${note.x + note.width}" y2="${note.y + foldSize}" stroke="${note.borderColor}" stroke-width="${note.lineWidth / 2}"/>`);
 
     // Border
@@ -682,7 +697,7 @@ export class SvgExporter {
     // Start/end labels and the connector name share one smaller size
     const labelSize = baseSize * 0.7;
 
-    // Connector name label: a pill sized to the smaller text
+    // Connector name label: a pill sized to the smaller text (as ConnectorView)
     if (conn.name) {
       const textWidth = this.textWidth(conn.name, labelSize);
       const padX = Math.round(labelSize * 0.35), h = Math.round(labelSize * 1.45);
