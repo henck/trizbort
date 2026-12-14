@@ -130,6 +130,7 @@ header {
     & #control-search-count {
       color: #666;
       min-width: 40px;
+      user-select: none;
     }
   }
 
