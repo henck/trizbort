@@ -27,3 +27,14 @@
 .dragging .dragged .drop-child {
   display: none;
 }
+
+/* The drag bar on the left of each object in the room panel (IdObjectEditor):
+   show that it can be grabbed. While dragging, the browser shows its own
+   drag cursor. */
+.handle {
+  cursor: grab;
+
+  &:active {
+    cursor: grabbing;
+  }
+}
