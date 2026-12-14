@@ -123,6 +123,16 @@ button {
   }
 }
 
+/* A secondary action in a panel (e.g. Reverse direction): outlined and
+   smaller than a primary button, but clearly a button. */
+.btn-secondary {
+  padding: 5px 10px;
+  font-size: 12px;
+  color: var(--color-primary);
+  border: 1px solid var(--color-primary);
+  border-radius: 3px;
+}
+
 /* Range controls (IdRange): the generic input padding above the slider made
    the label look closer to the control above it than to its own slider.
    Drop the vertical padding on both sides (uneven padding pushes the knob

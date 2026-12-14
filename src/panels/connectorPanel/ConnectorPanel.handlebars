@@ -21,8 +21,6 @@
     <id-input class="js-key" data-label="Key"></id-input>
   </div>
 
-  <button class="btn-primary js-reverse">Reverse</button>
-
   <div style="display: flex; margin-top: 20px">
     <div style="flex: 1; display: flex; flex-direction: column; padding-right: 10px">
       <label>Start type</label>
@@ -36,6 +34,11 @@
       <id-input style="margin-top:20px" class="js-endname" data-label="End name"></id-input>
       <id-input style="margin-top:20px" class="js-endlabel" data-label="End label"></id-input>
     </div>
+  </div>
+
+  <!-- Swaps start and end: shown when that changes something (ConnectorPanel.updateReverse). -->
+  <div style="margin-top: 20px">
+    <button class="btn-secondary js-reverse">Reverse direction</button>
   </div>
 </div>
 

@@ -14,7 +14,7 @@ export class ConnectorPanel extends Panel implements Subscriber {
   private ctrlColor: IdColorPicker;
   private ctrlLineStyle: IdLineStyle;
   private ctrlLineWidth: IdRange;
-  private btnReverse: HTMLLinkElement;
+  private btnReverse: HTMLButtonElement;
   
   private ctrlStartType: IdConnectorType;
   private ctrlEndType: IdConnectorType;
@@ -29,17 +29,32 @@ export class ConnectorPanel extends Panel implements Subscriber {
     
     this.ctrlName = new IdInput('.js-name', this.elem).addEventListener('input', () => { this.connector.name = this.ctrlName.value; });
     this.ctrlCurve = new IdCheck('.js-curve', this.elem).addEventListener('input', () => { this.connector.isCurve = this.ctrlCurve.checked; });
-    this.ctrlOneWay = new IdCheck('.js-oneway', this.elem).addEventListener('input', () => { this.connector.oneWay = this.ctrlOneWay.checked; });
+    this.ctrlOneWay = new IdCheck('.js-oneway', this.elem).addEventListener('input', () => { this.connector.oneWay = this.ctrlOneWay.checked; this.updateReverse(); });
     this.ctrlLineStyle = new IdLineStyle('.js-linestyle', this.elem).addEventListener('change', () => { this.connector.lineStyle = this.ctrlLineStyle.value; }) as IdLineStyle;
     this.ctrlLineWidth = new IdRange('.js-linewidth', this.elem).addEventListener('input', () => { this.connector.lineWidth = this.ctrlLineWidth.value; });
     this.ctrlColor = new IdColorPicker('.js-color', this.elem).addEventListener('change', () => { this.connector.color = this.ctrlColor.color; }) as IdColorPicker;
+    // Reversing only changes this connector, so a redraw will do. (A Refresh
+    // rebuilds all views, which changes the selection and closes this panel.)
     this.btnReverse = this.elem.querySelector('.js-reverse');
-    this.btnReverse.addEventListener('click', () => { App.pushUndo(); this.connector.reverse(); Dispatcher.notify(AppEvent.Refresh, null)});
+    this.btnReverse.addEventListener('click', () => {
+      App.pushUndo();
+      this.connector.reverse();
+      Dispatcher.notify(AppEvent.Redraw, null);
+    });
 
-    this.ctrlStartType = new IdConnectorType('.js-starttype', this.elem).addEventListener('input', () => { this.connector.startType = this.ctrlStartType.value; });
-    this.ctrlEndType = new IdConnectorType('.js-endtype', this.elem).addEventListener('input', () => { this.connector.endType = this.ctrlEndType.value; });
-    this.ctrlStartLabel = new IdInput('.js-startlabel', this.elem).addEventListener('input', () => { this.connector.startLabel = this.ctrlStartLabel.value; });
-    this.ctrlEndLabel = new IdInput('.js-endlabel', this.elem).addEventListener('input', () => { this.connector.endLabel = this.ctrlEndLabel.value; });
+    this.ctrlStartType = new IdConnectorType('.js-starttype', this.elem).addEventListener('input', () => { this.connector.startType = this.ctrlStartType.value; this.updateReverse(); });
+    this.ctrlEndType = new IdConnectorType('.js-endtype', this.elem).addEventListener('input', () => { this.connector.endType = this.ctrlEndType.value; this.updateReverse(); });
+    this.ctrlStartLabel = new IdInput('.js-startlabel', this.elem).addEventListener('input', () => { this.connector.startLabel = this.ctrlStartLabel.value; this.updateReverse(); });
+    this.ctrlEndLabel = new IdInput('.js-endlabel', this.elem).addEventListener('input', () => { this.connector.endLabel = this.ctrlEndLabel.value; this.updateReverse(); });
+  }
+
+  // Reversing swaps the connector's rooms, so it needs rooms at both ends. It
+  // only makes a visible difference if the two ends differ: a one-way arrow,
+  // different types (up/down, in/out) or different labels.
+  private updateReverse() {
+    const c = this.connector;
+    const endsDiffer = c.oneWay || c.startType != c.endType || c.startLabel != c.endLabel;
+    this.btnReverse.style.display = c.isDoubleDocked() && endsDiffer ? '' : 'none';
   }
 
   notify(event: AppEvent, obj: any) {
@@ -65,7 +80,7 @@ export class ConnectorPanel extends Panel implements Subscriber {
         this.ctrlLineStyle.value = connector.lineStyle;
         this.ctrlLineWidth.value = connector.lineWidth;
         this.ctrlColor.color = connector.color;
-        this.btnReverse.style.display = connector.isDoubleDocked() ? 'block' : 'none';
+        this.updateReverse();
         this.ctrlStartType.value = connector.startType;
         this.ctrlEndType.value = connector.endType;
         this.ctrlStartLabel.value = connector.startLabel;
