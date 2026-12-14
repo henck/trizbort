@@ -9,6 +9,7 @@
   background: #fff;
   padding: 10px 8px 2px 12px;
   border-radius: 4px;
+  border: var(--border-panel);
   box-shadow: var(--shadow-panel);
 }
 
@@ -19,6 +20,7 @@
   bottom: var(--status-height);
   width: var(--panel-width);
   background: #fff;
+  border: var(--border-panel);
   box-shadow: var(--shadow-panel);
   padding: 20px 20px 20px 20px;
   box-sizing: border-box;

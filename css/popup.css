@@ -10,6 +10,7 @@
   background: #fff;
   display: none; /* flex when visible */
   flex-wrap: nowrap;
+  border: var(--border-panel);
   box-shadow: var(--shadow-panel);
 }
 
