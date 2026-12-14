@@ -73,7 +73,16 @@ export class Editor implements Subscriber {
 
     // Global event listeners:
     window.addEventListener('resize', () => { this.resize(); } );    
-    window.addEventListener('unload', () => { this.unload(); } );
+    // Save the map in local storage whenever the page is hidden: tab closed or
+    // switched, window minimized, browser quit, app backgrounded on mobile.
+    // Browsers no longer reliably fire 'unload' (Chrome is phasing it out),
+    // and a hidden page may be discarded without any further events, so this
+    // is the last dependable moment. 'pagehide' is a fallback for browsers
+    // that skip visibilitychange when the page is closed.
+    document.addEventListener('visibilitychange', () => {
+      if(document.visibilityState === 'hidden') this.saveToLocalStorage();
+    });
+    window.addEventListener('pagehide', () => { this.saveToLocalStorage(); } );
 
     // Canvas event listeners:
     App.mainHTMLCanvas.addEventListener('mousedown', (e:MouseEvent) => { this.canvasMouseDown(e) } );
@@ -503,8 +512,8 @@ export class Editor implements Subscriber {
   // Confirm that the user wants to leave when the page is about to be closed.
   // See: https://developer.mozilla.org/en-US/docs/Web/API/Window/beforeunload_event?redirectlocale=en-US&redirectslug=DOM%2FMozilla_event_reference%2Fbeforeunload
   // 
-  // Note: We don't do this any more, since on unload the current map will be
-  // saved in local storage.
+  // Note: We don't do this any more, since the current map is saved in local
+  // storage whenever the page is hidden.
   /* 
   beforeunload(e: Event) {
     let confirmationMessage = 'You will lose all unsaved changes. Proceed?';
@@ -513,9 +522,10 @@ export class Editor implements Subscriber {
   } */
 
   //
-  // On unload, save map in local storage.
+  // Save map in local storage. Called when the page is hidden; restored on
+  // the next visit by loadSavedMap().
   //
-  unload() {
+  saveToLocalStorage() {
     let json:string = MapJSON.save(App.map);
     localStorage.setItem('map', json);
   }
