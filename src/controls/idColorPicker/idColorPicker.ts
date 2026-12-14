@@ -144,20 +144,12 @@ export class IdColorPicker extends Control {
     return color;
   }
 
-  private findObjCoordinates(obj: any) {
-    let curleft = 0;
-    let curtop = 0;
-    if (obj.offsetParent) {
-      do {
-        curleft += obj.offsetLeft;
-        curtop += obj.offsetTop;
-      } while (obj = obj.offsetParent);
-    }
-    return {
-      x : curleft,
-      y : curtop
-    };    
-  }  
+  // Position of an element in the viewport (like a mouse event's clientX/Y),
+  // so that clicks are read correctly when the panel is scrolled.
+  private findObjCoordinates(obj: HTMLElement) {
+    const rect = obj.getBoundingClientRect();
+    return { x: rect.left, y: rect.top };
+  }
 
   // Draw the hue rainbox into the hue canvas.
   // This happens only once.

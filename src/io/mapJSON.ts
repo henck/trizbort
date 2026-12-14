@@ -60,6 +60,14 @@ export class MapJSON {
     // Clone it into a real MapSettings instance.
     map.settings = new MapSettings().cloneFrom(map.settings);
 
+    // Regions are plain records. Early versions stored a region's fill color
+    // as "color"; regions now have a style property per field.
+    map.regions = (map.regions || []).map((region: any) => {
+      if(region.color !== undefined && region.fillColor === undefined) region.fillColor = region.color;
+      delete region.color;
+      return region;
+    });
+
     // The elements array of the Map now contains a list of ordinary objects.
     // We remove the list contents from the Map, then loop through the list
     // to create a new list with Room and Connector instances based on the 

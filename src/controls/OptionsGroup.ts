@@ -14,7 +14,11 @@ export abstract class OptionsGroup extends Control {
     this.elem.innerHTML = this.template;
 
     elements.forEach(el => {
-      this._values[el.value] = new IdPopup(el.htmlEl, this.elem).addEventListener('click', () => { this.value = el.value; });
+      // A click selects the option and tells listeners about the change.
+      this._values[el.value] = new IdPopup(el.htmlEl, this.elem).addEventListener('click', () => {
+        this.value = el.value;
+        this.elem.dispatchEvent(new CustomEvent('change'));
+      });
     });
   }
 
@@ -35,11 +39,11 @@ export abstract class OptionsGroup extends Control {
     this._values[val].selected = true;
   }
 
+  // Select an option without a change event: setting a value in code (e.g.
+  // to show a room's shape in its panel) must not write it back.
   setValue(val: any) {
     this._value = val;
     this.selectValue(this._value);
-    let evt = new CustomEvent('change');
-    this.elem.dispatchEvent(evt);
   }
 
   set value(val: any) {

@@ -1,4 +1,4 @@
-import { Model, Room, MapSettings, Connector, Block, Note, Region } from './'
+import { Model, Room, MapSettings, Connector, Block, Note, Region, RegionStyle } from './'
 
 export class Map {
   title: string;
@@ -100,12 +100,12 @@ export class Map {
     return this.regions.find((region) => region.id == id);
   }
 
-  addRegion(name: string, color: string): Region {
+  addRegion(name: string, style: RegionStyle = {}): Region {
     let id: string;
     do {
       id = 'r' + Math.random().toString(36).slice(2, 10);
     } while(this.findRegion(id));
-    const region: Region = { id, name, color };
+    const region: Region = { id, name, ...style };
     this.regions.push(region);
     return region;
   }

@@ -14,14 +14,37 @@
 </div>
 
 <div class="tab-body" id="tab-map-regions">
-  <p class="hint">Rooms in a region are filled with the region's color, unless they have a fill color of their own. Choose a room's region in the room panel.</p>
+  <p class="hint">A region gives its rooms a style. A room's own style wins over its region's; what neither sets comes from the render settings. Choose a room's region in the room panel.</p>
   <div class="region-list js-region-list"></div>
   <button class="btn-secondary js-add-region">Add region</button>
   <div class="js-region-editor" style="display: none; margin-top: 16px">
     <div class="sec">Selected region</div>
     <id-input class="js-region-name" data-label="Region name"></id-input>
-    <label>Region color</label>
-    <id-colorpicker class="js-region-color"></id-colorpicker>
-    <button class="btn-secondary js-delete-region" style="margin-top: 12px">Delete region</button>
+    <id-shape class="js-region-shape" data-label="Room shape"></id-shape>
+    <id-range class="js-region-rounding" data-min="0" data-max="100" data-label="Rectangle rounding"></id-range>
+    <id-linestyle class="js-region-linestyle" data-none="true" data-label="Border style"></id-linestyle>
+    <id-range class="js-region-linewidth" data-min="1" data-max="10" data-label="Border thickness"></id-range>
+    <label>Colors</label>
+    <div style="display: flex">
+      <div style="display: flex; flex-direction: column; flex-wrap: wrap">
+        <id-popup title="Room fill" class="region-colortype selected" data-type="fill">
+          <svg class="icon"><use href="icons.svg#room-fill"></use></svg>
+        </id-popup>
+        <id-popup title="Room border" class="region-colortype" data-type="border">
+          <svg class="icon"><use href="icons.svg#room-border"></use></svg>
+        </id-popup>
+        <id-popup title="Room name" class="region-colortype" data-type="name">
+          <svg class="icon"><use href="icons.svg#room-name"></use></svg>
+        </id-popup>
+        <id-popup title="Room subtitle" class="region-colortype" data-type="subtitle">
+          <svg class="icon"><use href="icons.svg#room-subtitle"></use></svg>
+        </id-popup>
+      </div>
+      <id-colorpicker class="js-region-color"></id-colorpicker>
+    </div>
+    <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px">
+      <button class="btn-secondary js-clear-region-style">Clear region style</button>
+      <button class="btn-secondary js-delete-region">Delete region</button>
+    </div>
   </div>
 </div>

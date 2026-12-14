@@ -39,14 +39,12 @@ export class RoomPanel extends Panel implements Subscriber {
       }
     });
     this.ctrlSubtitle = new IdInput('.js-subtitle', this.elem).addEventListener('input', () => { this.room.subtitle = this.ctrlSubtitle.value; });
-    // Region. The dropdown shows where the room's fill comes from: a region,
-    // "(none)" (the map default), or "Custom color" (a color of its own).
-    // Choosing a region or "(none)" clears the room's own fill color.
+    // Region. The room takes each style property it doesn't set itself
+    // from its region.
     this.ctrlRegion = this.elem.querySelector('.js-region');
     this.ctrlRegion.addEventListener('change', () => {
-      this.room.fillColor = undefined;
       this.room.region = this.ctrlRegion.value;
-      this.fillRegions();
+      this.showStyle();
       Dispatcher.notify(AppEvent.Redraw, null);
     });
     this.ctrlDark = new IdCheck('.js-dark', this.elem).addEventListener('input', () => { this.room.dark = this.ctrlDark.checked; })
@@ -69,6 +67,14 @@ export class RoomPanel extends Panel implements Subscriber {
       this.colorButtons.push(popup);
       buttons[i].addEventListener('click', () => { this.onColorButton(popup); });
     }
+
+    // Remove the room's own style: it follows its region (if any) and the
+    // map's render settings again.
+    this.elem.querySelector('.js-remove-style').addEventListener('click', () => {
+      this.room.clearStyle();
+      this.showStyle();
+      Dispatcher.notify(AppEvent.Redraw, null);
+    });
 
     this.objList = this.elem.querySelector('.js-object-list');
     this.elem.querySelector('.js-add-object').addEventListener('click', () => { this.newObject(); });
@@ -191,19 +197,19 @@ export class RoomPanel extends Panel implements Subscriber {
       option.textContent = region.name;
       this.ctrlRegion.appendChild(option);
     });
-    if(this.room.hasOwnFillColor) {
-      const custom = document.createElement('option');
-      custom.value = RoomPanel.CUSTOM_COLOR;
-      custom.textContent = 'Custom color';
-      custom.disabled = true;
-      this.ctrlRegion.appendChild(custom);
-      this.ctrlRegion.value = RoomPanel.CUSTOM_COLOR;
-    } else {
-      this.ctrlRegion.value = App.map.findRegion(this.room.region) ? this.room.region : '';
-    }
+    this.ctrlRegion.value = App.map.findRegion(this.room.region) ? this.room.region : '';
   }
 
-  private static readonly CUSTOM_COLOR = '#custom';
+  // Show the room's style (its own, its region's or the map default) in the
+  // Style tab's controls.
+  private showStyle() {
+    this.ctrlShape.value = this.room.shape;
+    this.updateRounding();
+    this.ctrlRounding.value = this.room.rounding;
+    this.ctrlLineStyle.value = this.room.lineStyle;
+    this.ctrlLineWidth.value = this.room.lineWidth;
+    this.setColor();
+  }
   notify(event: AppEvent, obj: any) {
     // The map was replaced: what this panel shows is stale.
     if(event == AppEvent.Replace) {
@@ -228,14 +234,8 @@ export class RoomPanel extends Panel implements Subscriber {
         this.ctrlDark.checked = room.dark;
         this.ctrlStartroom.checked = room.isStartRoom();
         this.ctrlEndroom.checked = room.endroom;
-        this.ctrlShape.value = this.room.shape;
-        this.updateRounding();
-        this.ctrlRounding.value = room.rounding;
         this.ctrlDescription.value = room.description;
-        this.ctrlLineStyle.value = room.lineStyle;
-        this.ctrlLineWidth.value = room.lineWidth;
-        // Set color from currently selected color button:
-        this.setColor();   
+        this.showStyle();
         // Place objects in object list
         this.refreshObjList();
 
@@ -273,7 +273,7 @@ export class RoomPanel extends Panel implements Subscriber {
   }
 
   setRoomColor(color:string) {
-    if(this.colorType == 'fill') { this.room.fillColor = color; this.fillRegions(); }
+    if(this.colorType == 'fill') this.room.fillColor = color;
     if(this.colorType == 'border') this.room.borderColor = color;
     if(this.colorType == 'name') this.room.nameColor = color;
     if(this.colorType == 'subtitle') this.room.subtitleColor = color;

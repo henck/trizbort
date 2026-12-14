@@ -52,9 +52,9 @@ export class MapXMLLoader {
 
   // Read <settings><regions>: <Region1 Name="Region1" TextColor="MidnightBlue">Lime</Region1>.
   // The element name has spaces replaced by "____"; the Name attribute holds
-  // the real name. Each region becomes a map region with its fill color
-  // (Trizbort.io regions have no text color). NoRegion's colors become the
-  // map's default room fill and name colors.
+  // the real name. Each region becomes a map region with its fill color and
+  // its text color as name color. NoRegion's colors become the map's default
+  // room fill and name colors.
   private static loadRegions(map: Map, trizbort: Element) {
     this.regions = new globalThis.Map();
     const regionsNode = trizbort.querySelector('settings regions');
@@ -68,7 +68,7 @@ export class MapXMLLoader {
         if(fill) map.settings.room.fillColor = fill;
         if(text) map.settings.room.nameColor = text;
       } else {
-        this.regions.set(name.toLowerCase(), map.addRegion(name, fill || map.settings.room.fillColor));
+        this.regions.set(name.toLowerCase(), map.addRegion(name, { fillColor: fill, nameColor: text }));
       }
     }
   }
@@ -98,7 +98,9 @@ export class MapXMLLoader {
     room.description = this.getAttr(node, 'description', '');
     room.width = this.getAttr(node, 'w', map.settings.room.width, parseFloat);
     room.height = this.getAttr(node, 'h', map.settings.room.height, parseFloat);
-    room.lineStyle = this.getAttr(node, 'borderstyle', map.settings.room.lineStyle, (s:string) => { return LineStyle.fromString(s); });
+    // Only a border style the file sets is the room's own; otherwise the
+    // room follows its region and the render settings.
+    if(node.getAttribute('borderstyle')) room.lineStyle = LineStyle.fromString(node.getAttribute('borderstyle'));
     room.dark = this.getAttr(node, 'isDark', false, (s:string) => { return s == 'yes'; });
     room.endroom = this.getAttr(node, 'isEndRoom', false, (s:string) => { return s == 'yes'; });
     // The room's region (desktop Trizbort compares names case-insensitively).

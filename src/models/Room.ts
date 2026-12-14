@@ -3,7 +3,8 @@ import { Model } from './Model'
 import { Box } from './Box'
 import { MapSettings } from './MapSettings';
 import { Connector } from './Connector';
-import { Obj } from './Obj';
+import { Obj } from './Obj'
+import { Region } from './Region';
 
 export class Room extends Box {
 
@@ -145,7 +146,7 @@ export class Room extends Box {
    * @returns HTML Color
    */
   get nameColor(): string {
-    return this._nameColor ?? this.map.settings.room.nameColor;
+    return this._nameColor ?? this.regionStyle?.nameColor ?? this.map.settings.room.nameColor;
   }
 
   /**
@@ -164,7 +165,7 @@ export class Room extends Box {
    * @returns HTML color
    */  
   get subtitleColor(): string {
-    return this._subtitleColor ?? this.map.settings.room.subtitleColor;
+    return this._subtitleColor ?? this.regionStyle?.subtitleColor ?? this.map.settings.room.subtitleColor;
   }
 
   /**
@@ -183,8 +184,13 @@ export class Room extends Box {
    * @returns HTML color
    */  
   get fillColor() {
-    // Own color, else the region's color, else the map default.
-    return this._fillColor ?? this.map.findRegion?.(this._region)?.color ?? this.map.settings.room.fillColor;
+    return this._fillColor ?? this.regionStyle?.fillColor ?? this.map.settings.room.fillColor;
+  }
+
+  // Each style property is the room's own value, else its region's (if the
+  // region sets it), else the map default.
+  private get regionStyle(): Region {
+    return this.map?.findRegion?.(this._region);
   }
 
   /**
@@ -200,23 +206,12 @@ export class Room extends Box {
   }
 
   /**
-   * Sets the color to fill the room background with. A room is filled either
-   * by its region or by its own color, so setting a color of its own takes
-   * the room out of its region.
+   * Sets the color to fill the room background with.
    * @param color HTML color, or null to revert to the region or map default
    */
   set fillColor(color: string) {
     this._fillColor = color;
-    if(color) this._region = undefined;
     this.setDirty();
-  }
-
-  /**
-   * Does the room have a fill color of its own (rather than its region's or
-   * the map default)?
-   */
-  get hasOwnFillColor(): boolean {
-    return this._fillColor != null;
   }
 
   /**
@@ -226,7 +221,7 @@ export class Room extends Box {
    * @returns HTML color
    */    
   get borderColor() {
-    return this._borderColor ?? this.map.settings.room.borderColor;
+    return this._borderColor ?? this.regionStyle?.borderColor ?? this.map.settings.room.borderColor;
   }
 
   /**
@@ -245,7 +240,7 @@ export class Room extends Box {
    * @returns Border rounding in px
    */
   get rounding() {
-    return this._rounding ?? this.map.settings.room.rounding;
+    return this._rounding ?? this.regionStyle?.rounding ?? this.map.settings.room.rounding;
   }
 
   /**
@@ -263,7 +258,7 @@ export class Room extends Box {
    * @returns RoomShape
    */
   get shape(): RoomShape {
-    return this._shape ?? this.map.settings.room.shape;
+    return this._shape ?? this.regionStyle?.shape ?? this.map.settings.room.shape;
   }
 
   /**
@@ -281,7 +276,7 @@ export class Room extends Box {
    * @returns LineStyle
    */
   get lineStyle(): LineStyle {
-    return this._lineStyle ?? this.map.settings.room.lineStyle;
+    return this._lineStyle ?? this.regionStyle?.lineStyle ?? this.map.settings.room.lineStyle;
   }
 
   /**
@@ -299,7 +294,7 @@ export class Room extends Box {
    * @returns Line width in px
    */
   get lineWidth(): number {
-    return this._lineWidth ?? this.map.settings.room.lineWidth;
+    return this._lineWidth ?? this.regionStyle?.lineWidth ?? this.map.settings.room.lineWidth;
   }
 
   /**
