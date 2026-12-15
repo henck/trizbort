@@ -802,7 +802,7 @@ export class Editor implements Subscriber {
     // connector from it. Checked first, because the handle may lie just
     // outside the room, where no view is under the cursor.
     let grab = e.ctrlKey ? null : this.findGrabTarget(x, y);
-    this.grabTarget = null;
+    this.setGrabTarget(null);
     if(grab) {
       App.pushUndo();
       App.mouseMode = MouseMode.Connect;
@@ -943,7 +943,7 @@ export class Editor implements Subscriber {
       // a connector there.
       let grab = this.findGrabTarget(x, y);
       if(grab || this.grabTarget) this.refresh();
-      this.grabTarget = grab;
+      this.setGrabTarget(grab);
       if(grab) App.mainHTMLCanvas.style.cursor = 'crosshair';
     }
 
@@ -1052,6 +1052,17 @@ export class Editor implements Subscriber {
 
   // Find the handle a mouse press at (x, y) would start a new connector from.
   // Only when nothing is selected (a selected room shows resize handles).
+  // The room whose handles show because the mouse is near one of them gets
+  // redrawn when that changes, or its handles would stay on the map: only
+  // dirty views are redrawn, and the mouse may not be over the room itself.
+  private setGrabTarget(grab: { view: RoomView, dir: Direction }) {
+    const old = this.grabTarget;
+    if(old?.view == grab?.view && old?.dir == grab?.dir) return;
+    if(old) old.view.getModel().setDirty();
+    if(grab) grab.view.getModel().setDirty();
+    this.grabTarget = grab;
+  }
+
   private findGrabTarget(x: number, y: number): { view: RoomView, dir: Direction } {
     if(App.mouseMode != MouseMode.None || !App.selection.isEmpty()) return null;
     return this.findNearestHandle(x, y, Values.DIMEN_CONNECTOR_GRAB);
