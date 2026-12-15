@@ -1152,12 +1152,22 @@ export class Editor implements Subscriber {
   // The mouse wheel zooms in and out, keeping the point under the mouse in
   // place. Zooming is proportional to how far the wheel turns, so trackpads
   // (and pinching, which browsers report as a wheel with ctrl) zoom smoothly.
+  // With Shift held, the wheel pans instead. (Browsers on Windows and Linux
+  // turn Shift+wheel into horizontal scrolling, so a mouse wheel then pans
+  // sideways; a trackpad pans in any direction.)
   canvasMouseWheel(e: WheelEvent) {
     e.preventDefault();
-    // Wheel distance in pixels; some mice report lines or pages instead.
-    let delta = e.deltaY;
-    if(e.deltaMode == WheelEvent.DOM_DELTA_LINE) delta *= 16;
-    else if(e.deltaMode == WheelEvent.DOM_DELTA_PAGE) delta *= 400;
+    // Wheel distances in pixels; some mice report lines or pages instead.
+    const unit = e.deltaMode == WheelEvent.DOM_DELTA_LINE ? 16 : e.deltaMode == WheelEvent.DOM_DELTA_PAGE ? 400 : 1;
+
+    if(e.shiftKey) {
+      App.centerX -= e.deltaX * unit * App.devicePixelRatio;
+      App.centerY -= e.deltaY * unit * App.devicePixelRatio;
+      this.refresh(true);
+      return;
+    }
+
+    const delta = e.deltaY * unit;
     if(delta == 0) return;
 
     const oldZoom = App.zoom;
