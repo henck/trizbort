@@ -15,6 +15,8 @@ export class ConnectorPanel extends Panel implements Subscriber {
   private ctrlColor: IdColorPicker;
   private ctrlLineStyle: IdLineStyle;
   private ctrlLineWidth: IdRange;
+  private ctrlStalk: IdRange;
+  private ctrlLabelDistance: IdRange;
   private btnReverse: HTMLButtonElement;
   
   private ctrlStartType: IdConnectorType;
@@ -35,6 +37,8 @@ export class ConnectorPanel extends Panel implements Subscriber {
     this.ctrlOneWay = new IdCheck('.js-oneway', this.elem).addEventListener('input', () => { this.connector.oneWay = this.ctrlOneWay.checked; this.updateReverse(); });
     this.ctrlLineStyle = new IdLineStyle('.js-linestyle', this.elem).addEventListener('change', () => { this.connector.lineStyle = this.ctrlLineStyle.value; }) as IdLineStyle;
     this.ctrlLineWidth = new IdRange('.js-linewidth', this.elem).addEventListener('input', () => { this.connector.lineWidth = this.ctrlLineWidth.value; });
+    this.ctrlStalk = new IdRange('.js-stalk', this.elem).addEventListener('input', () => { this.connector.stalk = this.ctrlStalk.value; });
+    this.ctrlLabelDistance = new IdRange('.js-label-distance', this.elem).addEventListener('input', () => { this.connector.labelDistance = this.ctrlLabelDistance.value; });
     this.ctrlColor = new IdColorPicker('.js-color', this.elem).addEventListener('change', () => { this.connector.color = this.ctrlColor.color; }) as IdColorPicker;
     // Reversing only changes this connector, so a redraw will do. (A Refresh
     // rebuilds all views, which changes the selection and closes this panel.)
@@ -45,10 +49,30 @@ export class ConnectorPanel extends Panel implements Subscriber {
       Dispatcher.notify(AppEvent.Redraw, null);
     });
 
+    // Remove the connector's own style: it follows the map's render settings again.
+    this.elem.querySelector('.js-remove-style').addEventListener('click', () => {
+      this.connector.clearStyle();
+      this.showStyle();
+      Dispatcher.notify(AppEvent.Redraw, null);
+    });
+
     this.ctrlStartType = new IdConnectorType('.js-starttype', this.elem).addEventListener('input', () => { this.connector.startType = this.ctrlStartType.value; this.updateReverse(); });
     this.ctrlEndType = new IdConnectorType('.js-endtype', this.elem).addEventListener('input', () => { this.connector.endType = this.ctrlEndType.value; this.updateReverse(); });
     this.ctrlStartLabel = new IdInput('.js-startlabel', this.elem).addEventListener('input', () => { this.connector.startLabel = this.ctrlStartLabel.value; this.updateReverse(); });
     this.ctrlEndLabel = new IdInput('.js-endlabel', this.elem).addEventListener('input', () => { this.connector.endLabel = this.ctrlEndLabel.value; this.updateReverse(); });
+  }
+
+  // Show the connector's style (its own, or the map's defaults) in the controls.
+  private showStyle() {
+    const connector = this.connector;
+    this.ctrlCurve.checked = connector.isCurve;
+    this.ctrlCurveStrength.value = Math.round(connector.curveStrength * 10);
+    this.ctrlCurveStrength.disabled = !connector.isCurve;
+    this.ctrlLineStyle.value = connector.lineStyle;
+    this.ctrlLineWidth.value = connector.lineWidth;
+    this.ctrlStalk.value = connector.stalk;
+    this.ctrlLabelDistance.value = connector.labelDistance;
+    this.ctrlColor.color = connector.color;
   }
 
   // Reversing swaps the connector's rooms, so it needs rooms at both ends. It
@@ -78,13 +102,8 @@ export class ConnectorPanel extends Panel implements Subscriber {
 
         //  Update connector data.
         this.ctrlName.value = connector.name; 
-        this.ctrlCurve.checked = connector.isCurve;
-        this.ctrlCurveStrength.value = Math.round(connector.curveStrength * 10);
-        this.ctrlCurveStrength.disabled = !connector.isCurve;
         this.ctrlOneWay.checked = connector.oneWay;
-        this.ctrlLineStyle.value = connector.lineStyle;
-        this.ctrlLineWidth.value = connector.lineWidth;
-        this.ctrlColor.color = connector.color;
+        this.showStyle();
         this.updateReverse();
         this.ctrlStartType.value = connector.startType;
         this.ctrlEndType.value = connector.endType;

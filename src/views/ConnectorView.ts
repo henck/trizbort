@@ -74,8 +74,8 @@ export class ConnectorView extends View {
     let { x, y } = dock.directionToPos(dir, false);
     // Treat room temporarily as a rectangle (true) to get the right endpoint for the stalk.
     let { x: rx, y: ry } = dock.directionToPos(dir, true);
-    let dx = rx + Direction.toCardinalVector(dir).x * App.map.settings.connector.stalk;
-    let dy = ry + Direction.toCardinalVector(dir).y * App.map.settings.connector.stalk;
+    let dx = rx + Direction.toCardinalVector(dir).x * this.connector.stalk;
+    let dy = ry + Direction.toCardinalVector(dir).y * this.connector.stalk;
     return { x, y, dx, dy };
   }
 
@@ -315,14 +315,14 @@ export class ConnectorView extends View {
       .beginPath()
       .fillStyle(this.connector.color)
       .fillText(this.connector.startLabel ? this.connector.startLabel : ConnectorType.toString(this.connector.startType), 
-        arrow1x + Math.cos(arrow1a - Math.PI / 2) * App.map.settings.connector.labelDistance, 
-        arrow1y + Math.sin(arrow1a - Math.PI / 2) * App.map.settings.connector.labelDistance,
+        arrow1x + Math.cos(arrow1a - Math.PI / 2) * this.connector.labelDistance, 
+        arrow1y + Math.sin(arrow1a - Math.PI / 2) * this.connector.labelDistance,
         App.map.settings.basic.fontSize * ConnectorView.LABEL_FONT_FACTOR,
         App.map.settings.basic.fontFamily, 
         TextAlign.Center, TextBaseline.Middle)
       .fillText(this.connector.endLabel ? this.connector.endLabel : ConnectorType.toString(this.connector.endType), 
-        arrow2x + Math.cos(arrow2a + Math.PI / 2) * App.map.settings.connector.labelDistance, 
-        arrow2y + Math.sin(arrow2a + Math.PI / 2) * App.map.settings.connector.labelDistance,
+        arrow2x + Math.cos(arrow2a + Math.PI / 2) * this.connector.labelDistance, 
+        arrow2y + Math.sin(arrow2a + Math.PI / 2) * this.connector.labelDistance,
         App.map.settings.basic.fontSize * ConnectorView.LABEL_FONT_FACTOR,
         App.map.settings.basic.fontFamily, 
         TextAlign.Center, TextBaseline.Middle);
@@ -445,7 +445,7 @@ export class ConnectorView extends View {
     // Clear where the connector is now as well as where it was drawn, so that
     // connectors behind it are redrawn with gaps where it now crosses them.
     if(crossingGapRadius(App.map)) {
-      const b = connectorBounds(this.connector, App.map.settings.connector.stalk);
+      const b = connectorBounds(this.connector);
       this.clearRegion.maximize(new Rect(b.minX, b.minY, b.maxX, b.maxY));
     }
 

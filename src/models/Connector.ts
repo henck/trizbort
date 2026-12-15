@@ -23,6 +23,8 @@ export class Connector extends Model {
   private _lineWidth: number;
   private _isCurve: boolean;
   private _curveStrength: number;   // own curve strength; if not set, the map default
+  private _stalk: number;           // own stalk length; if not set, the map default
+  private _labelDistance: number;   // own label distance; if not set, the map default
 
   constructor(settings: MapSettings) {
     super();
@@ -243,6 +245,32 @@ export class Connector extends Model {
   }
 
   /**
+   * Length of the stalk with which a docked end leaves its room.
+   * If not set for this connector, the map's default is used.
+   */
+  get stalk(): number {
+    return this._stalk ?? this.map.settings.connector.stalk;
+  }
+
+  set stalk(length: number) {
+    this._stalk = length;
+    this.setDirty();
+  }
+
+  /**
+   * Distance of the start and end labels ("up", "in"...) from the line.
+   * If not set for this connector, the map's default is used.
+   */
+  get labelDistance(): number {
+    return this._labelDistance ?? this.map.settings.connector.labelDistance;
+  }
+
+  set labelDistance(distance: number) {
+    this._labelDistance = distance;
+    this.setDirty();
+  }
+
+  /**
    * Reverse the direction of this connector. The start room becomes
    * the end room, and vice versa.
    */
@@ -267,6 +295,8 @@ export class Connector extends Model {
     this._lineWidth = undefined;
     this._isCurve = undefined;
     this._curveStrength = undefined;
+    this._stalk = undefined;
+    this._labelDistance = undefined;
     this.setDirty();
   }
   clone(): Model {

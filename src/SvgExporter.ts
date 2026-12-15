@@ -159,7 +159,7 @@ export class SvgExporter {
     // A curve can bulge outside its end points; its control points bound it.
     if (conn.isCurve && points.length == 2) {
       const dist = Math.hypot(points[1].x - points[0].x, points[1].y - points[0].y) * conn.curveStrength
-        + this.map.settings.connector.stalk;
+        + conn.stalk;
       if (conn.dockStart) {
         const v = Direction.toCardinalVector(conn.startDir);
         points.push({ x: points[0].x + v.x * dist, y: points[0].y + v.y * dist });
@@ -629,7 +629,7 @@ export class SvgExporter {
     const stalkEnd = (room: Room, dir: Direction) => {
       const r = room.directionToPos(dir, true);
       const v = Direction.toCardinalVector(dir);
-      return { x: r.x + v.x * settings.stalk, y: r.y + v.y * settings.stalk };
+      return { x: r.x + v.x * conn.stalk, y: r.y + v.y * conn.stalk };
     };
     const dockStartX = startX, dockStartY = startY, dockEndX = endX, dockEndY = endY;
     if (conn.dockStart) ({ x: startX, y: startY } = stalkEnd(conn.dockStart, startDir));
@@ -724,13 +724,13 @@ export class SvgExporter {
     const startText = conn.startLabel ? conn.startLabel : ConnectorType.toString(conn.startType);
     const endText = conn.endLabel ? conn.endLabel : ConnectorType.toString(conn.endType);
     if (startText) {
-      const x = p1.x + Math.cos(p1.a - Math.PI / 2) * settings.labelDistance;
-      const y = p1.y + Math.sin(p1.a - Math.PI / 2) * settings.labelDistance;
+      const x = p1.x + Math.cos(p1.a - Math.PI / 2) * conn.labelDistance;
+      const y = p1.y + Math.sin(p1.a - Math.PI / 2) * conn.labelDistance;
       parts.push(`    <text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="middle" fill="${conn.color}" font-size="${labelSize}" font-family="${fontFamily}">${this.escapeXml(startText)}</text>`);
     }
     if (endText) {
-      const x = p2.x + Math.cos(p2.a + Math.PI / 2) * settings.labelDistance;
-      const y = p2.y + Math.sin(p2.a + Math.PI / 2) * settings.labelDistance;
+      const x = p2.x + Math.cos(p2.a + Math.PI / 2) * conn.labelDistance;
+      const y = p2.y + Math.sin(p2.a + Math.PI / 2) * conn.labelDistance;
       parts.push(`    <text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="middle" fill="${conn.color}" font-size="${labelSize}" font-family="${fontFamily}">${this.escapeXml(endText)}</text>`);
     }
 

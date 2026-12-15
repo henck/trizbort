@@ -25,7 +25,8 @@ function stalkEnd(room: Room, dir: Direction, stalk: number): Pt {
 //
 // The connector's path as a polyline, from start to end.
 //
-export function connectorPolyline(conn: Connector, stalk: number): Pt[] {
+export function connectorPolyline(conn: Connector): Pt[] {
+  const stalk = conn.stalk;
   const pts: Pt[] = [];
   let start: Pt = { x: conn.startX, y: conn.startY };
   let end: Pt = { x: conn.endX, y: conn.endY };
@@ -108,8 +109,7 @@ export interface Crossing { x: number, y: number, r: number }
 export function connectorCrossings(map: Map, conn: Connector): Crossing[] {
   const radius = crossingGapRadius(map);
   if(!radius) return [];
-  const stalk = map.settings.connector.stalk;
-  const own = connectorPolyline(conn, stalk);
+  const own = connectorPolyline(conn);
   if(own.length < 2) return [];
   const ob = bounds(own);
   const near = (p: Pt, q: Pt, r: number) => (p.x - q.x) ** 2 + (p.y - q.y) ** 2 < r * r;
@@ -118,7 +118,7 @@ export function connectorCrossings(map: Map, conn: Connector): Crossing[] {
   for(const other of map.elements) {
     if(other === conn || !(other instanceof Connector)) continue;
     if(!map.isBackward(conn, other)) continue;
-    const pts = connectorPolyline(other, stalk);
+    const pts = connectorPolyline(other);
     if(pts.length < 2) continue;
     const b = bounds(pts);
     if(b.maxX < ob.minX || b.minX > ob.maxX || b.maxY < ob.minY || b.minY > ob.maxY) continue;
@@ -144,6 +144,6 @@ export function connectorCrossings(map: Map, conn: Connector): Crossing[] {
 //
 // The polyline's bounding box, for clearing the area the connector now covers.
 //
-export function connectorBounds(conn: Connector, stalk: number) {
-  return bounds(connectorPolyline(conn, stalk));
+export function connectorBounds(conn: Connector) {
+  return bounds(connectorPolyline(conn));
 }
