@@ -39,7 +39,7 @@ export class Values {
   // pixels) of a room connector handle starts a new connector from it.
   // Smaller than the snap distance, because inside the room the same area
   // can no longer be used to grab and move the room.
-  static readonly DIMEN_CONNECTOR_GRAB = 10;
+  static readonly DIMEN_CONNECTOR_GRAB = 5;
   static readonly DIMEN_CONNECTOR_WIDE = 20;
   static readonly DIMEN_NOTE_FOLD = 15;
 
