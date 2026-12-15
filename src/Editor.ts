@@ -278,9 +278,7 @@ export class Editor implements Subscriber {
       App.map.elements.forEach((model) => {
         this.views.push(ViewFactory.create(model));
       });
-      this.refresh(true);
-      this.cmdCenterView();
-      this.cmdZoomNormal();
+      this.cmdFitView();
       App.header.title = App.map.title;
       App.header.content = App.author(App.map.author);
     }    
@@ -1648,6 +1646,32 @@ export class Editor implements Subscriber {
     App.centerX = -x * App.zoom * App.devicePixelRatio;
     App.centerY = -y * App.zoom * App.devicePixelRatio;
     this.refresh(true);
+  }
+
+  // Pan (and if need be, zoom out) so that the whole map is in view. The
+  // view is centered on the map's contents; it zooms out only as far as
+  // needed to fit them, and never zooms in beyond 100%. An empty map gets
+  // the origin at 100%.
+  cmdFitView() {
+    const content = this.getContentBounds();
+    if(!content) {
+      App.zoom = 1;
+      this.updateZoomPercentage();
+      this.cmdCenterView();
+      return;
+    }
+    const dpr = App.devicePixelRatio;
+    const viewWidth = App.mainHTMLCanvas.offsetWidth / dpr;
+    const viewHeight = App.mainHTMLCanvas.offsetHeight / dpr;
+    const width = content.maxX - content.minX;
+    const height = content.maxY - content.minY;
+    let zoom = 1;
+    if(viewWidth > 0 && viewHeight > 0 && width > 0 && height > 0) {
+      zoom = Math.min(1, viewWidth / width, viewHeight / height);
+    }
+    App.zoom = Math.max(0.1, zoom);
+    this.updateZoomPercentage();
+    this.centerOn((content.minX + content.maxX) / 2, (content.minY + content.maxY) / 2);
   }
 
   cmdCenterView() {
