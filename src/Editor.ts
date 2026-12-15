@@ -119,7 +119,7 @@ export class Editor implements Subscriber {
     App.mainHTMLCanvas.addEventListener('mousedown', (e:MouseEvent) => { this.canvasMouseDown(e) } );
     App.mainHTMLCanvas.addEventListener('mouseup', (e:MouseEvent) => { this.canvasMouseUp(e) } );
     App.mainHTMLCanvas.addEventListener('mousemove', (e:MouseEvent) => { this.canvasMouseMove(e) } );
-    App.mainHTMLCanvas.addEventListener('wheel', (e:WheelEvent) => { this.canvasMouseWheel(e) } );    
+    App.mainHTMLCanvas.addEventListener('wheel', (e:WheelEvent) => { this.canvasMouseWheel(e) }, { passive: false });    
     App.mainHTMLCanvas.addEventListener('dblclick', (e:MouseEvent) => { this.canvasMouseDoubleClick(e)} );
     App.mainHTMLCanvas.addEventListener('contextmenu', (e:MouseEvent) => { this.canvasContextMenu(e)} );
 
@@ -1149,11 +1149,38 @@ export class Editor implements Subscriber {
     Dispatcher.notify(AppEvent.Select, null);
   }
 
+  // The mouse wheel zooms in and out, keeping the point under the mouse in
+  // place. Zooming is proportional to how far the wheel turns, so trackpads
+  // (and pinching, which browsers report as a wheel with ctrl) zoom smoothly.
   canvasMouseWheel(e: WheelEvent) {
-    App.centerX += e.deltaX;
-    App.centerY += e.deltaY;
+    e.preventDefault();
+    // Wheel distance in pixels; some mice report lines or pages instead.
+    let delta = e.deltaY;
+    if(e.deltaMode == WheelEvent.DOM_DELTA_LINE) delta *= 16;
+    else if(e.deltaMode == WheelEvent.DOM_DELTA_PAGE) delta *= 400;
+    if(delta == 0) return;
+
+    const oldZoom = App.zoom;
+    let zoom = oldZoom * Math.exp(-delta * 0.0015);
+    if(zoom >= 10) zoom = 10;
+    if(zoom <= 0.1) zoom = 0.1;
+    if(zoom == oldZoom) return;
+
+    // Mouse position relative to the canvas center, in CSS pixels, and the
+    // world point under it.
+    const dpr = App.devicePixelRatio;
+    const { x, y } = this.findObjCoordinates(App.mainHTMLCanvas);
+    const sx = e.clientX - x - App.mainHTMLCanvas.offsetWidth / 2 / dpr;
+    const sy = e.clientY - y - App.mainHTMLCanvas.offsetHeight / 2 / dpr;
+    const wx = (sx - App.centerX / dpr) / oldZoom;
+    const wy = (sy - App.centerY / dpr) / oldZoom;
+
+    App.zoom = zoom;
+    App.centerX = (sx - wx * zoom) * dpr;
+    App.centerY = (sy - wy * zoom) * dpr;
+    this.updateZoomPercentage();
     this.refresh(true);
-  }   
+  }
 
   //-----------------------------------------
   //
