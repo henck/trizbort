@@ -37,6 +37,8 @@ export class RenderPanel extends Panel implements Subscriber {
   private ctrlConnectorLabelDistance: IdRange;
   private ctrlConnectorArrowSize: IdRange;
   private ctrlConnectorCurve: IdCheck;
+  private ctrlConnectorCrossingGaps: IdCheck;
+  private ctrlConnectorCrossingGapSize: IdRange;
   private ctrlConnectorCurveStrength: IdRange;
   private connectorColorPicker: IdColorPicker;
   private ctrlConnectorLine: IdLineStyle;
@@ -117,6 +119,8 @@ export class RenderPanel extends Panel implements Subscriber {
     this.ctrlConnectorLabelDistance = new IdRange('.js-connector-label-distance', this.elem).addEventListener('input', () => { App.map.settings.connector.labelDistance = this.ctrlConnectorLabelDistance.value });
     this.ctrlConnectorArrowSize = new IdRange('.js-connector-arrow-size', this.elem).addEventListener('input', () => { App.map.settings.connector.arrowSize = this.ctrlConnectorArrowSize.value });
     this.ctrlConnectorCurve = new IdCheck('.js-connector-curve', this.elem).addEventListener('input', () => { App.map.settings.connector.isCurve = this.ctrlConnectorCurve.checked })
+    this.ctrlConnectorCrossingGaps = new IdCheck('.js-connector-crossing-gaps', this.elem).addEventListener('input', () => { App.map.settings.connector.crossingGaps = this.ctrlConnectorCrossingGaps.checked });
+    this.ctrlConnectorCrossingGapSize = new IdRange('.js-connector-crossing-gap-size', this.elem).addEventListener('input', () => { App.map.settings.connector.crossingGapSize = this.ctrlConnectorCrossingGapSize.value });
     this.ctrlConnectorCurveStrength = new IdRange('.js-connector-curve-strength', this.elem).addEventListener('input', () => { App.map.settings.connector.curveStrength = this.ctrlConnectorCurveStrength.value / 10 });
     this.ctrlConnectorLine = new IdLineStyle('.js-connector-line', this.elem).addEventListener('change', () => { App.map.settings.connector.lineStyle = this.ctrlConnectorLine.value }) as IdLineStyle;
     this.connectorColorPicker = new IdColorPicker('.js-connector-color', this.elem).addEventListener('change', () => { App.map.settings.connector.color = this.connectorColorPicker.color }) as IdColorPicker;
@@ -184,6 +188,8 @@ export class RenderPanel extends Panel implements Subscriber {
     this.ctrlConnectorLabelDistance.value = App.map.settings.connector.labelDistance;
     this.ctrlConnectorArrowSize.value = App.map.settings.connector.arrowSize;
     this.ctrlConnectorCurve.checked = App.map.settings.connector.isCurve;
+    this.ctrlConnectorCrossingGaps.checked = App.map.settings.connector.crossingGaps;
+    this.ctrlConnectorCrossingGapSize.value = App.map.settings.connector.crossingGapSize;
     this.ctrlConnectorCurveStrength.value = Math.floor(App.map.settings.connector.curveStrength * 10);
     this.connectorColorPicker.color = App.map.settings.connector.color;
 

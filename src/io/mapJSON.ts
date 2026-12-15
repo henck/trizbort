@@ -56,6 +56,11 @@ export class MapJSON {
     // We clone the root object into a Map instance.
     let map: Map = <Map> this.clone(new Map(), JSON.parse(text));
 
+    // Maps saved before crossing connectors were interrupted keep drawing
+    // them unbroken until the user turns the gaps on.
+    const connectorSettings: any = (map.settings as any)?.connector;
+    if(connectorSettings && connectorSettings.crossingGaps === undefined) connectorSettings.crossingGaps = false;
+
     // The map settings object is an ordinary object. 
     // Clone it into a real MapSettings instance.
     map.settings = new MapSettings().cloneFrom(map.settings);

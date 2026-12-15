@@ -1,4 +1,5 @@
 import { Map, Box, Room, Note, Block, Connector } from "./models";
+import { connectorCrossings } from "./util/ConnectorGeometry";
 import { Direction, LineStyle, RoomShape, ConnectorType, Values } from "./enums";
 import { MarkdownParser, TextSegment } from "./util/MarkdownParser";
 import { DrawContext } from "./drawing/drawContext";
@@ -680,7 +681,21 @@ export class SvgExporter {
     if (this.handdrawn) pathD = this.hdPath(conn.id, dockStartX, dockStartY, dc => hd.forEach(f => f(dc)));
 
     const strokeDash = dashArray !== 'none' ? ` stroke-dasharray="${dashArray}"` : '';
-    parts.push(`    <path d="${pathD}" fill="none" stroke="${conn.color}" stroke-width="${conn.lineWidth}" stroke-linecap="round" stroke-linejoin="round"${strokeDash}/>`);
+    // Gaps where connectors in front cross this one: a clip path covering
+    // the whole map, with a hole (wound the other way) at each crossing.
+    let clip = '';
+    const crossings = connectorCrossings(this.map, conn);
+    if (crossings.length) {
+      const x0 = this.left, y0 = this.top, x1 = this.left + this.width, y1 = this.top + this.height;
+      let d = `M ${x0} ${y0} H ${x1} V ${y1} H ${x0} Z`;
+      for (const c of crossings) {
+        d += ` M ${c.x + c.r} ${c.y} A ${c.r} ${c.r} 0 1 0 ${c.x - c.r} ${c.y} A ${c.r} ${c.r} 0 1 0 ${c.x + c.r} ${c.y} Z`;
+      }
+      parts.push(`    <clipPath id="gaps-${conn.id}"><path d="${d}" clip-rule="evenodd"/></clipPath>`);
+      clip = ` clip-path="url(#gaps-${conn.id})"`;
+    }
+
+    parts.push(`    <path d="${pathD}" fill="none" stroke="${conn.color}" stroke-width="${conn.lineWidth}" stroke-linecap="round" stroke-linejoin="round"${strokeDash}${clip}/>`);
 
     const p1 = pointAt(0.1), p2 = pointAt(0.9), pc = pointAt(0.5);
 

@@ -6,6 +6,7 @@ import { Room, Connector } from '../models'
 import { ConnectorHandle, Direction, LineStyle, Values, ConnectorType } from '../enums'
 import { CapStyle, JoinStyle, IScreen, TextAlign, TextBaseline } from '../drawing/IScreen'
 import { Point } from '../util/Point'
+import { connectorCrossings, connectorBounds, crossingGapRadius } from '../util/ConnectorGeometry'
 
 export class ConnectorView extends View {
   static LABEL_FONT_FACTOR = 0.7;
@@ -270,12 +271,15 @@ export class ConnectorView extends View {
       .strokeStyle(Values.COLOR_TRANSPARENT)
       .stroke();
 
-    // Stroke with visible line: 
+    // Stroke with visible line, interrupted where connectors in front cross it:
     canvas
+      .save()
+      .clipOut(connectorCrossings(App.map, this.connector))
       .lineWidth(this.connector.lineWidth)
       .strokeStyle(this.selected ? Values.COLOR_SELECTED : (hover ? Values.COLOR_HOVER : this.connector.color))
       .lineDash(this.connector.lineStyle)
-      .stroke();
+      .stroke()
+      .restore();
 
     // Draw one-way arrows:
     if(this.connector.oneWay) {
@@ -437,6 +441,13 @@ export class ConnectorView extends View {
     let margin = Values.DIMEN_CONNECTOR_WIDE;
     
     if(!this.clearRegion) return;
+
+    // Clear where the connector is now as well as where it was drawn, so that
+    // connectors behind it are redrawn with gaps where it now crosses them.
+    if(crossingGapRadius(App.map)) {
+      const b = connectorBounds(this.connector, App.map.settings.connector.stalk);
+      this.clearRegion.maximize(new Rect(b.minX, b.minY, b.maxX, b.maxY));
+    }
 
     this.clearRegion.expand(margin);
 

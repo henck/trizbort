@@ -55,6 +55,10 @@ class MapSettingsConnector {
   arrowSize = 5;
   curveStrength = 0.4;
   labelDistance = 12;
+  // Where connectors cross, the one further back is interrupted, with a gap
+  // of this many pixels either side of the line in front.
+  crossingGaps = true;
+  crossingGapSize = 4;
   /* fontCfg    = (hand: boolean, mode: 'obj' |'string') => { let res: fontSettings = (hand? {size: 11.8, family: 'danielbd'}:{size: 12.8, family: 'Roboto'}); return (mode == 'obj'? res : `${res.size}px ${res.family}`)  };
   font2Cfg    = (hand: boolean, mode: 'obj' |'string') => { let res: fontSettings = (hand? {size: 9.8, family: 'danielbd'}:{size: 10.8, family: 'Roboto'}); return (mode == 'obj'? res : `${res.size}px ${res.family}`)  }; */
 }

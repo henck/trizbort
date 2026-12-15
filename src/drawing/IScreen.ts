@@ -97,6 +97,8 @@ export interface IScreen {
   // Images
   // drawImage(image: HTMLImageElement, x: number, y: number, width?: number, height?: number): IScreen;
   clip(): IScreen;
+  // Clip away circles (x, y, radius r), so nothing is drawn inside them.
+  clipOut(holes: { x: number, y: number, r: number }[]): IScreen;
 
   getImageData(x: number, y: number, width: number, height: number): ImageData;
 }

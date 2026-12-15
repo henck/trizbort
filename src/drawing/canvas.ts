@@ -651,6 +651,18 @@ export class Canvas implements IScreen {
     return this;
   }
 
+  clipOut(holes: { x: number, y: number, r: number }[]): IScreen {
+    if(holes.length == 0) return this;
+    const region = new Path2D();
+    region.rect(-1e7, -1e7, 2e7, 2e7);
+    for(const h of holes) {
+      region.moveTo(h.x + h.r, h.y);
+      region.arc(h.x, h.y, h.r, 0, Math.PI * 2, true);
+    }
+    this.ctx.clip(region, 'evenodd');
+    return this;
+  }
+
   getImageData(x: number, y: number, width: number, height: number): ImageData {
     return this.ctx.getImageData(x, y, width, height);
   }
