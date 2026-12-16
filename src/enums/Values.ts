@@ -25,8 +25,8 @@ export class Values {
     '#DFDFDF', '#CCCCCC', '#333333', 
     '#000000' ];
 
-  static readonly DIMEN_ROOM_MIN_WIDTH = 64; // stay in values
-  static readonly DIMEN_ROOM_MIN_HEIGHT = 32; // stay in values
+  static readonly DIMEN_ROOM_MIN_WIDTH = 64; // keep these values
+  static readonly DIMEN_ROOM_MIN_HEIGHT = 32; // keep these values
   static readonly DIMEN_ROOM_MARGIN = 6;
   static readonly DIMEN_STARTROOM_MARGIN = 3;
   static readonly DIMEN_RESIZE_HANDLE = 6;
