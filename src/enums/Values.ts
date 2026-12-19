@@ -15,6 +15,8 @@ export class Values {
   static readonly COLOR_SELECTION_AREA = 'rgba(41, 43, 113, 0.4)';
   static readonly COLOR_STARTROOM = 'green';
   static readonly COLOR_ENDROOM = 'red';
+  static readonly COLOR_INVALID = '#e00000';                  // validation mode: problem connectors, room borders
+  static readonly COLOR_INVALID_FILL = 'rgba(230, 0, 0, 0.3)'; // validation mode: problem room tint
 
   /**
    * Standard colors that appear in color selection dialogs.

@@ -271,19 +271,22 @@ export class ConnectorView extends View {
       .strokeStyle(Values.COLOR_TRANSPARENT)
       .stroke();
 
+    // Validation mode draws connectors that pass behind rooms in red.
+    const color = App.validation?.connectors.has(this.connector) ? Values.COLOR_INVALID : this.connector.color;
+
     // Stroke with visible line, interrupted where connectors in front cross it:
     canvas
       .save()
       .clipOut(connectorCrossings(App.map, this.connector))
       .lineWidth(this.connector.lineWidth)
-      .strokeStyle(this.selected ? Values.COLOR_SELECTED : (hover ? Values.COLOR_HOVER : this.connector.color))
+      .strokeStyle(this.selected ? Values.COLOR_SELECTED : (hover ? Values.COLOR_HOVER : color))
       .lineDash(this.connector.lineStyle)
       .stroke()
       .restore();
 
     // Draw one-way arrows:
     if(this.connector.oneWay) {
-      canvas.fillStyle(this.selected ? Values.COLOR_SELECTED : (hover ? Values.COLOR_HOVER : this.connector.color));
+      canvas.fillStyle(this.selected ? Values.COLOR_SELECTED : (hover ? Values.COLOR_HOVER : color));
       this.drawArrow(canvas, arrow1x, arrow1y, arrow1a);
       this.drawArrow(canvas, arrow2x, arrow2y, arrow2a);
     }
@@ -313,7 +316,7 @@ export class ConnectorView extends View {
     // Draw start and end types
     canvas 
       .beginPath()
-      .fillStyle(this.connector.color)
+      .fillStyle(color)
       .fillText(this.connector.startLabel ? this.connector.startLabel : ConnectorType.toString(this.connector.startType), 
         arrow1x + Math.cos(arrow1a - Math.PI / 2) * this.connector.labelDistance, 
         arrow1y + Math.sin(arrow1a - Math.PI / 2) * this.connector.labelDistance,

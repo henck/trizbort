@@ -52,6 +52,7 @@
         <div id="control-search-button" title="Find room"><svg class="icon small"><use href="icons.svg#search"></use></svg></div>
         <span id="control-search-count"></span>
       </div>
+      <div id="control-validate" title="Validate map"><svg class="icon small"><use href="icons.svg#validate"></use></svg></div>
       <div id="control-center" title="Center map"><svg class="icon small"><use href="icons.svg#center"></use></svg></div>
       <div id="control-zoomin" title="Zoom in"><svg class="icon small"><use href="icons.svg#zoom-in"></use></svg></div>
       <div id="control-zoomout" title="Zoom out"><svg class="icon small"><use href="icons.svg#zoom-out"></use></svg></div>
@@ -60,6 +61,14 @@
     <!-- <canvas id="canvas" tabindex='1' ></canvas> -->
     <canvas id="bg-canvas" style="position: absolute; left: 0; top: 0; z-index: 0;"></canvas>
     <canvas id="main-canvas" style="position: absolute; left: 0; top: 0; z-index: 1;" tabindex='1'></canvas>
+    <!-- Validation mode: list of problems found on the map -->
+    <div id="validation-panel">
+      <div class="validation-header">
+        <span class="validation-title"></span>
+        <div class="validation-close" title="Close"><svg class="icon small"><use href="icons.svg#times"></use></svg></div>
+      </div>
+      <ul class="validation-list"></ul>
+    </div>
     <!-- Scrollbars -->
     <div id="scrollbar-h" class="scrollbar-track scrollbar-track-h">
       <div class="scrollbar-thumb"></div>

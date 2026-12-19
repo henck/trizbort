@@ -7,6 +7,7 @@ import { BlockPopup, ConnectorPopup, NotePopup, RoomPopup } from './popups/'
 import { BlockPanel, ConnectorPanel, RenderPanel, MapPanel, MenuPanel, NotePanel, RoomPanel, ToolPanel } from './panels'
 import { MapJSON } from './io/mapJSON'
 import { Selection } from './Selection'
+import { ValidationResult } from './util/MapValidation'
 
 export class App {
   // - App holds the current map.
@@ -25,6 +26,8 @@ export class App {
   static selection: Selection; 
   static header = new Header();
   static viewID = Values.VIEWS_FIRSTID;
+  // Problems found on the map while validation mode is on; null when it is off.
+  static validation: ValidationResult = null;
 
   static initialize() {
     App.mainHTMLCanvas = document.getElementById('main-canvas');

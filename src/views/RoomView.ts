@@ -86,6 +86,15 @@ export class RoomView extends BoxView {
 
     canvas.restore(); // remove clip
 
+    // Validation mode: tint rooms with problems red.
+    const invalid = App.validation?.rooms.has(this.room);
+    if(invalid) {
+      this.makeShape(canvas, false);
+      canvas
+        .fillStyle(Values.COLOR_INVALID_FILL)
+        .fill();
+    }
+
     // Room border
     if(this.room.lineStyle != LineStyle.None) {
       // Only recreate shape if darkness drawing destroyed the path
@@ -93,7 +102,7 @@ export class RoomView extends BoxView {
         this.makeShape(canvas, false);
       }
       canvas
-        .strokeStyle(this.room.borderColor)
+        .strokeStyle(invalid ? Values.COLOR_INVALID : this.room.borderColor)
         .lineWidth(this.room.lineWidth)
         .lineDash(this.room.lineStyle)
         .stroke();

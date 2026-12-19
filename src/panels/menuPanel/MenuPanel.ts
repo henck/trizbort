@@ -304,6 +304,10 @@ export class MenuPanel extends Panel {
                   <td><kbd>Shift</kbd><kbd>Enter</kbd></td>
                   <td>Center map</td>
                 </tr>
+                <tr>
+                  <td><kbd>V</kbd></td>
+                  <td>Validate map</td>
+                </tr>
               </tbody>
             </table>   
           </th>

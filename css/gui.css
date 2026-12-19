@@ -192,3 +192,70 @@ button.hamburger {
 @keyframes search-no-match-line {
   0%, 60% { background: #d32f2f; box-shadow: 0 1px 0 #d32f2f; }
 }
+
+/* Validation mode: the status bar button shows when it is on. */
+#status #control-validate.active .icon {
+  fill: #e00000;
+}
+
+/* Validation mode: list of problems found on the map, bottom right (by its
+   status bar button, and clear of the guide on the left). */
+#validation-panel {
+  display: none;
+  position: absolute;
+  right: 28px;
+  bottom: calc(var(--status-height) + 20px);
+  width: 340px;
+  max-height: 40%;
+  flex-direction: column;
+  background: var(--color-bg-light, #fff);
+  border-radius: 4px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  z-index: 800;
+  font-size: 80%;
+
+  &.visible {
+    display: flex;
+  }
+
+  & .validation-header {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    padding: 6px 6px 6px 12px;
+    border-bottom: solid 1px #ddd;
+    font-weight: bold;
+
+    & .validation-title {
+      flex: 1;
+    }
+
+    & .validation-close {
+      cursor: pointer;
+      line-height: 0;
+
+      & .icon {
+        fill: #666;
+      }
+      &:hover .icon {
+        fill: #000;
+      }
+    }
+  }
+
+  & .validation-list {
+    list-style: none;
+    margin: 0;
+    padding: 4px 0;
+    overflow-y: auto;
+
+    & li {
+      padding: 3px 12px;
+      cursor: pointer;
+
+      &:hover {
+        background: rgba(0, 0, 0, 0.06);
+      }
+    }
+  }
+}

@@ -8,6 +8,8 @@ import { ViewFactory, View, BlockView, BoxView, ConnectorView, NoteView, RoomVie
 import { MapJSON } from './io/mapJSON'
 import { IdGuide, showTooltip, hideTooltip, Window } from './controls'
 import { Rect } from './util/Rect'
+import { validateMap } from './util/MapValidation'
+import { connectorBounds } from './util/ConnectorGeometry'
 import { MenuPanel } from './panels'
 
 export class Editor implements Subscriber {
@@ -40,6 +42,11 @@ export class Editor implements Subscriber {
   private ctrlSearch: HTMLInputElement;
   private ctrlSearchCount: HTMLElement;
   private lastSearchRoom: Room = null;
+  // Validation mode: problems on the map are shown in red, connectors are
+  // drawn on top of rooms, and the problems are listed in a panel.
+  private validationMode = false;
+  private validationPanel: HTMLElement;
+  private validationIssuesKey: string = null;
 
   // Scrollbar elements
   private scrollbarH: HTMLElement;
@@ -138,6 +145,7 @@ export class Editor implements Subscriber {
     this.setupStatusTooltip('control-zoomin', 'Zoom in');
     this.setupStatusTooltip('control-zoomout', 'Zoom out');
     this.setupSearch();
+    this.setupValidation();
 
     // Initialize scrollbars
     this.scrollbarH = document.getElementById('scrollbar-h');
@@ -181,6 +189,7 @@ export class Editor implements Subscriber {
         case '+': this.cmdZoomIn(); break;
         case '-': this.cmdZoomOut(); break;
         case '0': this.cmdZoomNormal(); break;
+        case 'v': case 'V': this.cmdToggleValidation(); break;
         case 'Enter': // Enter/F2 calls up room/connector/note panel
         case 'F2':
           this.cmdShowPanel();
@@ -500,11 +509,16 @@ export class Editor implements Subscriber {
     });
 
     // Draw all connectors (under rooms so rooms appear on top):
-    this.views.forEach((view: View) => {
-      if(view instanceof ConnectorView && (view != excludedView)) {
-        this.renderView(view);
-      }
-    });
+    const renderConnectors = () => {
+      this.views.forEach((view: View) => {
+        if(view instanceof ConnectorView && (view != excludedView)) {
+          this.renderView(view);
+        }
+      });
+    };
+    // In validation mode, connectors are drawn on top of rooms instead
+    // ("X-ray"), so that a connector running behind a room shows.
+    if(!this.validationMode) renderConnectors();
 
     // Draw all rooms and notes:
     this.views.forEach((view: View) => {
@@ -512,9 +526,21 @@ export class Editor implements Subscriber {
         this.renderView(view);
       }
     });
+
+    if(this.validationMode) renderConnectors();
   }
 
   render = () => {
+    // Validation mode redraws everything, since a change anywhere may add or
+    // remove a problem elsewhere (e.g. moving a room onto a connector).
+    if(this.validationMode) {
+      App.validation = validateMap(App.map);
+      this.refreshAll = true;
+      this.updateValidationPanel();
+    } else {
+      App.validation = null;
+    }
+
     this.mainCanvas.save();
     this.bgCanvas.save();
 
@@ -1686,6 +1712,63 @@ export class Editor implements Subscriber {
 
     this.selectRoom(room);
     this.centerOn(room.x + room.width / 2, room.y + room.height / 2);
+  }
+
+  //
+  // Validation mode (status bar button, or V)
+  //
+
+  private setupValidation() {
+    this.validationPanel = document.getElementById('validation-panel');
+    document.getElementById('control-validate').addEventListener('click', () => { this.cmdToggleValidation(); });
+    this.setupStatusTooltip('control-validate', 'Validate map (V)');
+    this.validationPanel.querySelector('.validation-close').addEventListener('click', () => { this.cmdToggleValidation(); });
+  }
+
+  cmdToggleValidation() {
+    this.validationMode = !this.validationMode;
+    document.getElementById('control-validate').classList.toggle('active', this.validationMode);
+    this.validationPanel.classList.toggle('visible', this.validationMode);
+    this.validationIssuesKey = null;
+    this.refresh(true);
+  }
+
+  // Show the problems found (App.validation) in the validation panel.
+  // The list is only rebuilt when the problems change.
+  private updateValidationPanel() {
+    const issues = App.validation.issues;
+    const key = issues.map((issue) => issue.text).join('\n');
+    if(key === this.validationIssuesKey) return;
+    this.validationIssuesKey = key;
+
+    const title = this.validationPanel.querySelector('.validation-title');
+    title.textContent = issues.length == 0 ? 'No problems found'
+      : issues.length == 1 ? '1 problem' : `${issues.length} problems`;
+
+    const list = this.validationPanel.querySelector('.validation-list');
+    list.innerHTML = '';
+    issues.forEach((issue) => {
+      const item = document.createElement('li');
+      item.textContent = issue.text;
+      item.addEventListener('click', () => { this.showModel(issue.model); });
+      list.appendChild(item);
+    });
+  }
+
+  // Select a model and pan it into the center of the view.
+  private showModel(model: Model) {
+    const view = this.views.find((v) => v.getModel() === model);
+    if(!view) return;
+    App.selection.unselectAll();
+    App.selection.add([view]);
+    view.select();
+    if(model instanceof Connector) {
+      const b = connectorBounds(model);
+      this.centerOn((b.minX + b.maxX) / 2, (b.minY + b.maxY) / 2);
+    } else if(model instanceof Box) {
+      this.centerOn(model.x + model.width / 2, model.y + model.height / 2);
+    }
+    App.mainHTMLCanvas.focus();
   }
 
   // Pan so that world coordinates (x, y) are at the center of the view,
