@@ -132,34 +132,47 @@ export class MapXMLLoader {
     // Trizbort seems to support only solid and dotted (called "dashed") lines.
     connector.lineStyle = this.getAttr(node, 'style', map.settings.connector.lineStyle, (s:string) => { return s == 'dashed' ? LineStyle.Dash : LineStyle.Solid; });
 
-    let dockNodes = node.querySelectorAll('dock');
-    let startDone = false;
-    for(let d = 0; d < node.children.length; d++) {
-      let childNode = node.children[d];
+    // The line's vertices are <dock> (on a room's port) and <point> (loose)
+    // children, in the order of their index attributes (as desktop Trizbort
+    // reads them). The first is the start, the last the end, and any in
+    // between are bends.
+    const vertexNodes = Array.from(node.children)
+      .filter((child) => child.nodeName == 'dock' || child.nodeName == 'point')
+      .map((child, order) => ({ child, order, index: parseInt(child.getAttribute('index')) }))
+      .sort((a, b) => (isNaN(a.index) || isNaN(b.index) || a.index == b.index) ? a.order - b.order : a.index - b.index)
+      .map((v) => v.child);
+
+    vertexNodes.forEach((childNode, i) => {
+      const isStart = i == 0;
+      const isEnd = i == vertexNodes.length - 1 && i > 0;
       if(childNode.nodeName == 'dock') {
         let room = map.findById(parseInt(childNode.getAttribute('id')), Room) as Room;
         let dir = Direction.fromString(childNode.getAttribute('port'));
-        if(!startDone) {
+        if(isStart) {
           connector.dockStart = room;
-          connector.startDir = dir;            
-          startDone = true;
-        } else {
+          connector.startDir = dir;
+        } else if(isEnd) {
           connector.dockEnd = room;
           connector.endDir = dir;
+        } else if(room) {
+          // A bend docked to a room: put it on that room's port.
+          const pos = room.directionToPos(dir, false);
+          connector.addVertex(connector.vertices.length, pos.x, pos.y);
         }
-      } else if(childNode.nodeName == 'point') {
+      } else {
         let x = parseFloat(childNode.getAttribute('x'));
         let y = parseFloat(childNode.getAttribute('y'));
-        if(!startDone) {
+        if(isStart) {
           connector.startX = x;
           connector.startY = y;
-          startDone = true;
-        } else {
+        } else if(isEnd) {
           connector.endX = x;
           connector.endY = y;
-        }          
+        } else {
+          connector.addVertex(connector.vertices.length, x, y);
+        }
       }
-    }
+    });
   }
 
   static load(text: string): Map {
