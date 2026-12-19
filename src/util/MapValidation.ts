@@ -6,8 +6,10 @@ import { connectorPolyline } from './ConnectorGeometry'
 // Map validation: finds things on a map that are probably mistakes.
 // - Rooms that overlap.
 // - Rooms without any connectors (on a map of more than one room).
-// - Connectors that pass behind a room they are not docked to. On the map,
-//   such a connector looks as if it connects to that room.
+// - Connectors that pass behind a room. On the map, such a connector looks
+//   as if it connects to that room. A connector may also run back through a
+//   room it is docked to (e.g. leaving a room's south side for a room to the
+//   north).
 //
 // Validation mode in the Editor tints the rooms and connectors found here
 // red, and lists the problems.
@@ -134,10 +136,14 @@ export function validateMap(map: Map): ValidationResult {
       if(p.y > maxY) maxY = p.y;
     }
     rooms.forEach((room) => {
-      if(room == conn.dockStart || room == conn.dockEnd) return;
       // Skip rooms nowhere near the connector.
       if(maxX < room.x || minX > room.x + room.width || maxY < room.y || minY > room.y + room.height) return;
-      if(passesThrough(pts, room)) {
+      // For a room the connector is docked to, leave out the stalk that
+      // leaves the room (pts[0] and the last point lie on its edge).
+      let from = 0, to = pts.length;
+      if(room == conn.dockStart) from = 1;
+      if(room == conn.dockEnd) to = pts.length - 1;
+      if(passesThrough(pts.slice(from, to), room)) {
         result.connectors.add(conn);
         result.rooms.add(room);
         result.issues.push({ text: `Connector ${connectorName(conn)} passes behind ${roomName(room)}`, model: conn });

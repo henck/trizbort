@@ -18,6 +18,7 @@ export class ConnectorPanel extends Panel implements Subscriber {
   private ctrlStalk: IdRange;
   private ctrlLabelDistance: IdRange;
   private btnReverse: HTMLButtonElement;
+  private btnRemoveBends: HTMLButtonElement;
   
   private ctrlStartType: IdConnectorType;
   private ctrlEndType: IdConnectorType;
@@ -46,6 +47,14 @@ export class ConnectorPanel extends Panel implements Subscriber {
     this.btnReverse.addEventListener('click', () => {
       App.pushUndo();
       this.connector.reverse();
+      Dispatcher.notify(AppEvent.Redraw, null);
+    });
+
+    this.btnRemoveBends = this.elem.querySelector('.js-remove-bends');
+    this.btnRemoveBends.addEventListener('click', () => {
+      App.pushUndo();
+      this.connector.clearVertices();
+      this.updateRemoveBends();
       Dispatcher.notify(AppEvent.Redraw, null);
     });
 
@@ -84,6 +93,10 @@ export class ConnectorPanel extends Panel implements Subscriber {
     this.btnReverse.style.display = c.isDoubleDocked() && endsDiffer ? '' : 'none';
   }
 
+  private updateRemoveBends() {
+    this.btnRemoveBends.style.display = this.connector.hasVertices() ? '' : 'none';
+  }
+
   notify(event: AppEvent, obj: any) {
     // The map was replaced: what this panel shows is stale.
     if(event == AppEvent.Replace) {
@@ -105,6 +118,7 @@ export class ConnectorPanel extends Panel implements Subscriber {
         this.ctrlOneWay.checked = connector.oneWay;
         this.showStyle();
         this.updateReverse();
+        this.updateRemoveBends();
         this.ctrlStartType.value = connector.startType;
         this.ctrlEndType.value = connector.endType;
         this.ctrlStartLabel.value = connector.startLabel;

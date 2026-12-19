@@ -7,5 +7,6 @@ export enum MouseMode {
   Scroll,
   AddRoom,
   AddNote,
-  AddBlock
+  AddBlock,
+  MoveVertex    // Dragging a bend of the selected connector
 }

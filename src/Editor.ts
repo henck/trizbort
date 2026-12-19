@@ -9,7 +9,7 @@ import { MapJSON } from './io/mapJSON'
 import { IdGuide, showTooltip, hideTooltip, Window } from './controls'
 import { Rect } from './util/Rect'
 import { validateMap } from './util/MapValidation'
-import { connectorBounds } from './util/ConnectorGeometry'
+import { connectorBounds, connectorMiddle, vertexInsertIndex } from './util/ConnectorGeometry'
 import { MenuPanel } from './panels'
 
 export class Editor implements Subscriber {
@@ -22,6 +22,8 @@ export class Editor implements Subscriber {
   private hitTestCanvas: Canvas;
   private roomHandle: Direction;
   private connectorHandle: ConnectorHandle;
+  // Bend of the selected connector being dragged (MouseMode.MoveVertex).
+  private vertexIndex: number;
   // Room connector handle that the dragged connector end is docked to, if any.
   private connectTarget: { view: RoomView, dir: Direction } = null;
   // Autosave: pending save timer, and the map as last saved to local storage.
@@ -848,8 +850,36 @@ export class Editor implements Subscriber {
       return;
     }
 
+    // A single connector selected and over one of its bends? Shift+click
+    // removes the bend; otherwise, start dragging it. (Checked before the
+    // view under the cursor, as a bend may lie on top of a room.)
+    const selectedConnector = App.selection.isSingle() && App.selection.first() instanceof ConnectorView ? App.selection.first() as ConnectorView : null;
+    const vertex = selectedConnector && !e.ctrlKey ? selectedConnector.findVertexHandle(x, y) : -1;
+    if(vertex >= 0) {
+      App.pushUndo();
+      if(e.shiftKey) {
+        selectedConnector.connector.removeVertex(vertex);
+      } else {
+        this.startVertexDrag(vertex);
+      }
+      this.refresh(true);
+      return;
+    }
+
     // Is the cursor over a view?
     let view = this.findViewByCoordinates(x, y);
+
+    // Shift+click on a connector adds a bend there, and starts dragging it.
+    if(view instanceof ConnectorView && e.shiftKey && !e.ctrlKey && view.isConnectorHandle(x, y) === undefined) {
+      App.pushUndo();
+      App.selection.select(view);
+      const index = vertexInsertIndex(view.connector, x, y);
+      const p = this.snapVertex(view.connector, index, x, y, true);
+      view.connector.addVertex(index, p.x, p.y);
+      this.startVertexDrag(index);
+      this.refresh(true);
+      return;
+    }
 
     // No view clicked? Then unselect all unless CTRL is pressed.
     // Also enter Select mode.
@@ -908,6 +938,31 @@ export class Editor implements Subscriber {
         }
       });    
     }
+  }
+
+  // Snap a bend to the grid, then line it up with the points before and after
+  // it (a stalk end or another bend) when it is within a few screen pixels of
+  // their x or y, so that right angles are easy to make. With `inserting`,
+  // the bend is not in the connector yet and goes before bend `index`.
+  private snapVertex(connector: Connector, index: number, x: number, y: number, inserting = false): { x: number, y: number } {
+    const middle = connectorMiddle(connector);
+    // middle[0] is the start, middle[i + 1] is bend i.
+    const before = middle[index];
+    const after = middle[inserting ? index + 1 : index + 2];
+    let sx = Grid.snapNearest(x), sy = Grid.snapNearest(y);
+    const range = Values.DIMEN_VERTEX_ALIGN / App.zoom;
+    for(const p of [before, after]) {
+      if(!p) continue;
+      if(Math.abs(x - p.x) <= range) sx = p.x;
+      if(Math.abs(y - p.y) <= range) sy = p.y;
+    }
+    return { x: sx, y: sy };
+  }
+
+  private startVertexDrag(index: number) {
+    App.mouseMode = MouseMode.MoveVertex;
+    this.vertexIndex = index;
+    App.mainHTMLCanvas.style.cursor = 'move';
   }
 
   canvasMouseMove(e: MouseEvent) {
@@ -971,6 +1026,12 @@ export class Editor implements Subscriber {
       if(grab || this.grabTarget) this.refresh();
       this.setGrabTarget(grab);
       if(grab) App.mainHTMLCanvas.style.cursor = 'crosshair';
+
+      // Over a bend of the selected connector (or dragging one)?
+      const first = App.selection.isSingle() ? App.selection.first() : null;
+      if(App.mouseMode == MouseMode.MoveVertex || (first instanceof ConnectorView && first.findVertexHandle(x, y) >= 0)) {
+        App.mainHTMLCanvas.style.cursor = 'move';
+      }
     }
 
     // We do different things for different mouse modes.
@@ -1005,6 +1066,15 @@ export class Editor implements Subscriber {
         }
         this.refresh(true);
         break;
+
+      // We are dragging a bend of the selected connector.
+      case MouseMode.MoveVertex: {
+        const connector = (App.selection.first() as ConnectorView).connector;
+        const p = this.snapVertex(connector, this.vertexIndex, x, y);
+        connector.moveVertex(this.vertexIndex, p.x, p.y);
+        this.refresh(true);
+        break;
+      }
 
       // We are resizing a single box.
       case MouseMode.Resize:
@@ -1493,6 +1563,8 @@ export class Editor implements Subscriber {
           let newConnector: Connector = <Connector> connector.clone();
           newConnector.dockStart = <Room> this.copy[dockStartIdx];
           newConnector.dockEnd = <Room> this.copy[dockEndIdx];
+          // Bends are stored relative to the first element, as boxes are.
+          newConnector.vertices.forEach((v, i) => newConnector.moveVertex(i, v.x - offsetX, v.y - offsetY));
           this.copy.push(newConnector);
         }
       }
@@ -1541,6 +1613,7 @@ export class Editor implements Subscriber {
         App.map.add(newConnector);
         newConnector.dockStart = <Room> this.views[dockStartIdx].getModel();
         newConnector.dockEnd = <Room> this.views[dockEndIdx].getModel();
+        newConnector.vertices.forEach((v, i) => newConnector.moveVertex(i, v.x + Grid.snap(this.mouseX), v.y + Grid.snap(this.mouseY)));
         // Create a view and add it to the selection:
         let view: ConnectorView = <ConnectorView> ViewFactory.create(newConnector);
         this.views.push(view);

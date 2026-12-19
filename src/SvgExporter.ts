@@ -1,5 +1,5 @@
 import { Map, Box, Room, Note, Block, Connector } from "./models";
-import { connectorCrossings } from "./util/ConnectorGeometry";
+import { connectorCrossings, connectorMiddle, pointAlong } from "./util/ConnectorGeometry";
 import { Direction, LineStyle, RoomShape, ConnectorType, Values } from "./enums";
 import { MarkdownParser, TextSegment } from "./util/MarkdownParser";
 import { DrawContext } from "./drawing/drawContext";
@@ -156,8 +156,12 @@ export class SvgExporter {
       points.push({ x: conn.endX, y: conn.endY });
     }
 
+    // Bends, and the stalks (which may be long) leading to them.
+    if (conn.hasVertices()) {
+      points.push(...connectorMiddle(conn));
+    }
     // A curve can bulge outside its end points; its control points bound it.
-    if (conn.isCurve && points.length == 2) {
+    else if (conn.isCurve && points.length == 2) {
       const dist = Math.hypot(points[1].x - points[0].x, points[1].y - points[0].y) * conn.curveStrength
         + conn.stalk;
       if (conn.dockStart) {
@@ -643,7 +647,17 @@ export class SvgExporter {
     // the same path as hand-drawn strokes (used when the map is hand-drawn)
     const hd: ((dc: DrawContext) => void)[] = [];
     if (conn.dockStart) hd.push(dc => dc.hdLine(dockStartX, dockStartY, startX, startY));
-    if (conn.isCurve && (conn.dockStart || conn.dockEnd)) {
+    if (conn.hasVertices()) {
+      // Straight lines through the bends (as ConnectorView).
+      const middle = connectorMiddle(conn);
+      for (let i = 1; i < middle.length; i++) {
+        const a = middle[i - 1], b = middle[i];
+        pathD += ` L ${b.x} ${b.y}`;
+        hd.push(dc => dc.hdLine(a.x, a.y, b.x, b.y));
+      }
+      pointAt = (t: number) => pointAlong(middle, t);
+    }
+    else if (conn.isCurve && (conn.dockStart || conn.dockEnd)) {
       const dist = Math.sqrt((endX - startX) ** 2 + (endY - startY) ** 2) * conn.curveStrength;
       if (conn.dockStart && conn.dockEnd) {
         const v1 = Direction.toCardinalVector(startDir), v2 = Direction.toCardinalVector(endDir);

@@ -6,7 +6,7 @@ import { Room, Connector } from '../models'
 import { ConnectorHandle, Direction, LineStyle, Values, ConnectorType } from '../enums'
 import { CapStyle, JoinStyle, IScreen, TextAlign, TextBaseline } from '../drawing/IScreen'
 import { Point } from '../util/Point'
-import { connectorCrossings, connectorBounds, crossingGapRadius } from '../util/ConnectorGeometry'
+import { connectorCrossings, connectorBounds, crossingGapRadius, connectorPolyline, connectorMiddle, pointAlong } from '../util/ConnectorGeometry'
 
 export class ConnectorView extends View {
   static LABEL_FONT_FACTOR = 0.7;
@@ -27,19 +27,24 @@ export class ConnectorView extends View {
   private oldStartY = 0;
   private oldEndX = 0;
   private oldEndY = 0;
+  private oldVertices: { x: number, y: number }[] = [];
 
-  // Remember the end positions at the start of a drag.
+  // Remember the end and bend positions at the start of a drag.
   save() {
     this.oldStartX = this.connector.startX;
     this.oldStartY = this.connector.startY;
     this.oldEndX = this.connector.endX;
     this.oldEndY = this.connector.endY;
+    this.oldVertices = this.connector.vertices.map((v) => ({ x: v.x, y: v.y }));
   }
 
   // Move the connector with a dragged selection, by (dx, dy) from where it
-  // was when save() was called. Only loose (undocked) ends move: docked ends
-  // follow their room. Positions snap to the grid, as for dragged boxes.
+  // was when save() was called. Loose (undocked) ends and bends move: docked
+  // ends follow their room. Positions snap to the grid, as for dragged boxes.
   drag(dx: number, dy: number) {
+    this.oldVertices.forEach((v, i) => {
+      this.connector.moveVertex(i, Grid.snapNearest(v.x + dx), Grid.snapNearest(v.y + dy));
+    });
     if(!this.connector.dockStart) {
       this.connector.startX = Grid.snapNearest(this.oldStartX + dx);
       this.connector.startY = Grid.snapNearest(this.oldStartY + dy);
@@ -135,132 +140,147 @@ export class ConnectorView extends View {
       .seed(this.connector.id)
       .beginPath();
 
-    // There are 4 possibilities:
-    // - undocked to undocked: can only be a straight line
-    // - docked to undocked: can be quadratic or straight
-    // - undocked to docked: can be quadratic or straight
-    // - docked to docked: can be bezier or straight
+    // A connector with bends runs in straight lines from its start, through
+    // the bends, to its end. Arrows, labels and the name are placed along
+    // the part between the stalks.
+    if(this.connector.hasVertices()) {
+      const pts = connectorPolyline(this.connector);
+      for(let i = 1; i < pts.length; i++) canvas.line(pts[i-1].x, pts[i-1].y, pts[i].x, pts[i].y);
+      const b = connectorBounds(this.connector);
+      this.clearRegion = new Rect(b.minX, b.minY, b.maxX, b.maxY);
+      const middle = connectorMiddle(this.connector);
+      var { x: arrow1x, y: arrow1y, a: arrow1a } = pointAlong(middle, 0.1);
+      var { x: arrow2x, y: arrow2y, a: arrow2a } = pointAlong(middle, 0.9);
+      var { x: centerx, y: centery, a: centera } = pointAlong(middle, 0.5);
+    } else {
+      // There are 4 possibilities:
+      // - undocked to undocked: can only be a straight line
+      // - docked to undocked: can be quadratic or straight
+      // - undocked to docked: can be quadratic or straight
+      // - docked to docked: can be bezier or straight
 
-    // Calculate (x,y) coordinates of dockStart, start, end and dockEnd
+      // Calculate (x,y) coordinates of dockStart, start, end and dockEnd
 
-    // Undocked -> Undocked
-    if(!this.connector.dockStart && !this.connector.dockEnd) {
-    }
-    // Docked -> Docked
-    else if(this.connector.dockStart && this.connector.dockEnd) {
-      var { x: dockStartX, y: dockStartY, dx: startX, dy: startY } = this.dockToPoints(this.connector.dockStart, this.connector.startDir);
-      var { x: dockEndX, y: dockEndY, dx: endX, dy: endY } = this.dockToPoints(this.connector.dockEnd, this.connector.endDir);
-    }
-    // Docked -> Undocked
-    else if(this.connector.dockStart && !this.connector.dockEnd) {
-      var { x: dockStartX, y: dockStartY, dx: startX, dy: startY } = this.dockToPoints(this.connector.dockStart, this.connector.startDir);
-    }
-    // Undocked -> Docked
-    else {
-      var { x: dockEndX, y: dockEndY, dx: endX, dy: endY } = this.dockToPoints(this.connector.dockEnd, this.connector.endDir);
-    }
-
-    arrow1x = startX + (endX - startX) * 0.1;
-    arrow1y = startY + (endY - startY) * 0.1;
-    arrow2x = startX + (endX - startX) * 0.9;
-    arrow2y = startY + (endY - startY) * 0.9;
-    arrow1a = arrow2a = centera = Math.atan2(endY - startY, endX - startX);
-    centerx = startX + (endX - startX) * 0.5;
-    centery = startY + (endY - startY) * 0.5;    
-
-    // Undocked -> Undocked
-    if(!this.connector.dockStart && !this.connector.dockEnd) {
-      canvas.line(startX, startY, endX, endY);
-      this.clearRegion = new Rect(startX, startY, endX, endY);
-
-      //canvas.strokeRect(this.clearRegion.x, this.clearRegion.y, this.clearRegion.width, this.clearRegion.height);
-    }
-
-    // Docked -> Docked:
-    else if(this.connector.dockStart && this.connector.dockEnd) {
-      canvas.line(dockStartX, dockStartY, startX, startY);
-
-      this.clearRegion = new Rect(dockStartX, dockStartY, startX, startY);
-      if(this.connector.isCurve) {
-        let dist = Math.sqrt((endX-startX)*(endX-startX) + (endY-startY)*(endY-startY)) * this.connector.curveStrength;
-        let cp1x = startX + Direction.toCardinalVector(this.connector.startDir).x * dist;
-        let cp1y = startY + Direction.toCardinalVector(this.connector.startDir).y * dist;
-        let cp2x = endX + Direction.toCardinalVector(this.connector.endDir).x * dist;
-        let cp2y = endY + Direction.toCardinalVector(this.connector.endDir).y * dist;
-        canvas.bezier3(startX, startY, cp1x, cp1y, cp2x, cp2y, endX, endY);
-        let r = this.getRectBezier3(startX, startY, cp1x, cp1y, cp2x, cp2y, endX, endY);
-        this.clearRegion.maximize(r);
-
-        var {x:arrow1x, y:arrow1y} = canvas.getBezierXY(0.1, startX, startY, cp1x, cp1y, cp2x, cp2y, endX, endY);
-        var arrow1a = canvas.getBezierAngle(0.1, startX, startY, cp1x, cp1y, cp2x, cp2y, endX, endY);
-        var {x:arrow2x, y:arrow2y} = canvas.getBezierXY(0.9, startX, startY, cp1x, cp1y, cp2x, cp2y, endX, endY);
-        var arrow2a = canvas.getBezierAngle(0.9, startX, startY, cp1x, cp1y, cp2x, cp2y, endX, endY);
-        var {x:centerx, y:centery} = canvas.getBezierXY(0.5, startX, startY, cp1x, cp1y, cp2x, cp2y, endX, endY);
-        var centera = canvas.getBezierAngle(0.5, startX, startY, cp1x, cp1y, cp2x, cp2y, endX, endY);
-      } else {
-        canvas.line(startX, startY, endX, endY);
-        this.clearRegion.maximize(new Rect(startX, startY, endX, endY));
+      // Undocked -> Undocked
+      if(!this.connector.dockStart && !this.connector.dockEnd) {
+      }
+      // Docked -> Docked
+      else if(this.connector.dockStart && this.connector.dockEnd) {
+        var { x: dockStartX, y: dockStartY, dx: startX, dy: startY } = this.dockToPoints(this.connector.dockStart, this.connector.startDir);
+        var { x: dockEndX, y: dockEndY, dx: endX, dy: endY } = this.dockToPoints(this.connector.dockEnd, this.connector.endDir);
+      }
+      // Docked -> Undocked
+      else if(this.connector.dockStart && !this.connector.dockEnd) {
+        var { x: dockStartX, y: dockStartY, dx: startX, dy: startY } = this.dockToPoints(this.connector.dockStart, this.connector.startDir);
+      }
+      // Undocked -> Docked
+      else {
+        var { x: dockEndX, y: dockEndY, dx: endX, dy: endY } = this.dockToPoints(this.connector.dockEnd, this.connector.endDir);
       }
 
-      canvas.line(endX, endY, dockEndX, dockEndY);    
-      this.clearRegion.maximize(new Rect(endX, endY, dockEndX, dockEndY));
+      arrow1x = startX + (endX - startX) * 0.1;
+      arrow1y = startY + (endY - startY) * 0.1;
+      arrow2x = startX + (endX - startX) * 0.9;
+      arrow2y = startY + (endY - startY) * 0.9;
+      arrow1a = arrow2a = centera = Math.atan2(endY - startY, endX - startX);
+      centerx = startX + (endX - startX) * 0.5;
+      centery = startY + (endY - startY) * 0.5;    
 
-      //canvas.strokeRect(this.clearRegion.x, this.clearRegion.y, this.clearRegion.width, this.clearRegion.height);
-    }
-    
-    // Docked -> Undocked:
-    else if(this.connector.dockStart && !this.connector.dockEnd) {
-      canvas.line(dockStartX, dockStartY, startX, startY);
-      this.clearRegion = new Rect(dockStartX, dockStartY, startX, startY);
-
-      if(this.connector.isCurve) {
-        let dist = Math.sqrt((endX-startX)*(endX-startX) + (endY-startY)*(endY-startY)) * this.connector.curveStrength;
-        let cp1x = startX + Direction.toCardinalVector(this.connector.startDir).x * dist;
-        let cp1y = startY + Direction.toCardinalVector(this.connector.startDir).y * dist;      
-        canvas.bezier2(startX, startY, cp1x, cp1y, endX, endY);
-        let r = this.getRectBezier2(startX, startY, cp1x, cp1y, endX, endY);
-        this.clearRegion.maximize(r);
-
-        var {x:arrow1x, y:arrow1y} = canvas.getQuadraticXY(0.1, startX, startY, cp1x, cp1y, endX, endY);
-        var arrow1a = canvas.getQuadraticAngle(0.1, startX, startY, cp1x, cp1y, endX, endY);
-        var {x:arrow2x, y:arrow2y} = canvas.getQuadraticXY(0.9, startX, startY, cp1x, cp1y, endX, endY);
-        var arrow2a = canvas.getQuadraticAngle(0.9, startX, startY, cp1x, cp1y, endX, endY);
-        var {x:centerx, y:centery} = canvas.getQuadraticXY(0.5, startX, startY, cp1x, cp1y, endX, endY);
-        var centera = canvas.getQuadraticAngle(0.5, startX, startY, cp1x, cp1y, endX, endY);
-      } else {
-        canvas.line(startX, startY, endX, endY);
-        this.clearRegion.maximize(new Rect(startX, startY, endX, endY));
-      }
-
-      //canvas.strokeRect(this.clearRegion.x, this.clearRegion.y, this.clearRegion.width, this.clearRegion.height);
-    }
-
-    // Undocked -> Docked:
-    else {
-      //canvas.moveTo(startX, startY);
-
-      if(this.connector.isCurve) {
-        let dist = Math.sqrt((endX-startX)*(endX-startX) + (endY-startY)*(endY-startY)) * this.connector.curveStrength;
-        let cp1x = endX + Direction.toCardinalVector(this.connector.endDir).x * dist;
-        let cp1y = endY + Direction.toCardinalVector(this.connector.endDir).y * dist;      
-        canvas.bezier2(startX, startY, cp1x, cp1y, endX, endY);
-        this.clearRegion = this.getRectBezier2(startX, startY, cp1x, cp1y, endX, endY);
-
-        var {x:arrow1x, y:arrow1y} = canvas.getQuadraticXY(0.1, startX, startY, cp1x, cp1y, endX, endY);
-        var arrow1a = canvas.getQuadraticAngle(0.1, startX, startY, cp1x, cp1y, endX, endY);
-        var {x:arrow2x, y:arrow2y} = canvas.getQuadraticXY(0.9, startX, startY, cp1x, cp1y, endX, endY);
-        var arrow2a = canvas.getQuadraticAngle(0.9, startX, startY, cp1x, cp1y, endX, endY);        
-        var {x:centerx, y:centery} = canvas.getQuadraticXY(0.5, startX, startY, cp1x, cp1y, endX, endY);
-        var centera = canvas.getQuadraticAngle(0.5, startX, startY, cp1x, cp1y, endX, endY);        
-      } else {
+      // Undocked -> Undocked
+      if(!this.connector.dockStart && !this.connector.dockEnd) {
         canvas.line(startX, startY, endX, endY);
         this.clearRegion = new Rect(startX, startY, endX, endY);
+
+        //canvas.strokeRect(this.clearRegion.x, this.clearRegion.y, this.clearRegion.width, this.clearRegion.height);
       }
 
-      canvas.line(endX, endY, dockEndX, dockEndY);
-      this.clearRegion.maximize(new Rect(endX, endY, dockEndX, dockEndY));
+      // Docked -> Docked:
+      else if(this.connector.dockStart && this.connector.dockEnd) {
+        canvas.line(dockStartX, dockStartY, startX, startY);
 
-      //canvas.strokeRect(this.clearRegion.x, this.clearRegion.y, this.clearRegion.width, this.clearRegion.height);
+        this.clearRegion = new Rect(dockStartX, dockStartY, startX, startY);
+        if(this.connector.isCurve) {
+          let dist = Math.sqrt((endX-startX)*(endX-startX) + (endY-startY)*(endY-startY)) * this.connector.curveStrength;
+          let cp1x = startX + Direction.toCardinalVector(this.connector.startDir).x * dist;
+          let cp1y = startY + Direction.toCardinalVector(this.connector.startDir).y * dist;
+          let cp2x = endX + Direction.toCardinalVector(this.connector.endDir).x * dist;
+          let cp2y = endY + Direction.toCardinalVector(this.connector.endDir).y * dist;
+          canvas.bezier3(startX, startY, cp1x, cp1y, cp2x, cp2y, endX, endY);
+          let r = this.getRectBezier3(startX, startY, cp1x, cp1y, cp2x, cp2y, endX, endY);
+          this.clearRegion.maximize(r);
+
+          var {x:arrow1x, y:arrow1y} = canvas.getBezierXY(0.1, startX, startY, cp1x, cp1y, cp2x, cp2y, endX, endY);
+          var arrow1a = canvas.getBezierAngle(0.1, startX, startY, cp1x, cp1y, cp2x, cp2y, endX, endY);
+          var {x:arrow2x, y:arrow2y} = canvas.getBezierXY(0.9, startX, startY, cp1x, cp1y, cp2x, cp2y, endX, endY);
+          var arrow2a = canvas.getBezierAngle(0.9, startX, startY, cp1x, cp1y, cp2x, cp2y, endX, endY);
+          var {x:centerx, y:centery} = canvas.getBezierXY(0.5, startX, startY, cp1x, cp1y, cp2x, cp2y, endX, endY);
+          var centera = canvas.getBezierAngle(0.5, startX, startY, cp1x, cp1y, cp2x, cp2y, endX, endY);
+        } else {
+          canvas.line(startX, startY, endX, endY);
+          this.clearRegion.maximize(new Rect(startX, startY, endX, endY));
+        }
+
+        canvas.line(endX, endY, dockEndX, dockEndY);    
+        this.clearRegion.maximize(new Rect(endX, endY, dockEndX, dockEndY));
+
+        //canvas.strokeRect(this.clearRegion.x, this.clearRegion.y, this.clearRegion.width, this.clearRegion.height);
+      }
+    
+      // Docked -> Undocked:
+      else if(this.connector.dockStart && !this.connector.dockEnd) {
+        canvas.line(dockStartX, dockStartY, startX, startY);
+        this.clearRegion = new Rect(dockStartX, dockStartY, startX, startY);
+
+        if(this.connector.isCurve) {
+          let dist = Math.sqrt((endX-startX)*(endX-startX) + (endY-startY)*(endY-startY)) * this.connector.curveStrength;
+          let cp1x = startX + Direction.toCardinalVector(this.connector.startDir).x * dist;
+          let cp1y = startY + Direction.toCardinalVector(this.connector.startDir).y * dist;      
+          canvas.bezier2(startX, startY, cp1x, cp1y, endX, endY);
+          let r = this.getRectBezier2(startX, startY, cp1x, cp1y, endX, endY);
+          this.clearRegion.maximize(r);
+
+          var {x:arrow1x, y:arrow1y} = canvas.getQuadraticXY(0.1, startX, startY, cp1x, cp1y, endX, endY);
+          var arrow1a = canvas.getQuadraticAngle(0.1, startX, startY, cp1x, cp1y, endX, endY);
+          var {x:arrow2x, y:arrow2y} = canvas.getQuadraticXY(0.9, startX, startY, cp1x, cp1y, endX, endY);
+          var arrow2a = canvas.getQuadraticAngle(0.9, startX, startY, cp1x, cp1y, endX, endY);
+          var {x:centerx, y:centery} = canvas.getQuadraticXY(0.5, startX, startY, cp1x, cp1y, endX, endY);
+          var centera = canvas.getQuadraticAngle(0.5, startX, startY, cp1x, cp1y, endX, endY);
+        } else {
+          canvas.line(startX, startY, endX, endY);
+          this.clearRegion.maximize(new Rect(startX, startY, endX, endY));
+        }
+
+        //canvas.strokeRect(this.clearRegion.x, this.clearRegion.y, this.clearRegion.width, this.clearRegion.height);
+      }
+
+      // Undocked -> Docked:
+      else {
+        //canvas.moveTo(startX, startY);
+
+        if(this.connector.isCurve) {
+          let dist = Math.sqrt((endX-startX)*(endX-startX) + (endY-startY)*(endY-startY)) * this.connector.curveStrength;
+          let cp1x = endX + Direction.toCardinalVector(this.connector.endDir).x * dist;
+          let cp1y = endY + Direction.toCardinalVector(this.connector.endDir).y * dist;      
+          canvas.bezier2(startX, startY, cp1x, cp1y, endX, endY);
+          this.clearRegion = this.getRectBezier2(startX, startY, cp1x, cp1y, endX, endY);
+
+          var {x:arrow1x, y:arrow1y} = canvas.getQuadraticXY(0.1, startX, startY, cp1x, cp1y, endX, endY);
+          var arrow1a = canvas.getQuadraticAngle(0.1, startX, startY, cp1x, cp1y, endX, endY);
+          var {x:arrow2x, y:arrow2y} = canvas.getQuadraticXY(0.9, startX, startY, cp1x, cp1y, endX, endY);
+          var arrow2a = canvas.getQuadraticAngle(0.9, startX, startY, cp1x, cp1y, endX, endY);        
+          var {x:centerx, y:centery} = canvas.getQuadraticXY(0.5, startX, startY, cp1x, cp1y, endX, endY);
+          var centera = canvas.getQuadraticAngle(0.5, startX, startY, cp1x, cp1y, endX, endY);        
+        } else {
+          canvas.line(startX, startY, endX, endY);
+          this.clearRegion = new Rect(startX, startY, endX, endY);
+        }
+
+        canvas.line(endX, endY, dockEndX, dockEndY);
+        this.clearRegion.maximize(new Rect(endX, endY, dockEndX, dockEndY));
+
+        //canvas.strokeRect(this.clearRegion.x, this.clearRegion.y, this.clearRegion.width, this.clearRegion.height);
+      }
+
     }
 
     // Stroke path with wide, nearly transparent background (for selection purposes):
@@ -349,83 +369,90 @@ export class ConnectorView extends View {
       .seed(this.connector.id)
       .beginPath();
 
-    // There are 4 possibilities:
-    // - undocked to undocked: can only be a straight line
-    // - docked to undocked: can be quadratic or straight
-    // - undocked to docked: can be quadratic or straight
-    // - docked to docked: can be bezier or straight
+    if(this.connector.hasVertices()) {
+      const pts = connectorPolyline(this.connector);
+      canvas.moveTo(pts[0].x, pts[0].y);
+      for(let i = 1; i < pts.length; i++) canvas.lineTo(pts[i].x, pts[i].y);
+    } else {
+      // There are 4 possibilities:
+      // - undocked to undocked: can only be a straight line
+      // - docked to undocked: can be quadratic or straight
+      // - undocked to docked: can be quadratic or straight
+      // - docked to docked: can be bezier or straight
 
-    // Calculate (x,y) coordinates of dockStart, start, end and dockEnd
+      // Calculate (x,y) coordinates of dockStart, start, end and dockEnd
 
-    // Undocked -> Undocked
-    if(!this.connector.dockStart && !this.connector.dockEnd) {
-    }
-    // Docked -> Docked
-    else if(this.connector.dockStart && this.connector.dockEnd) {
-      var { x: dockStartX, y: dockStartY, dx: startX, dy: startY } = this.dockToPoints(this.connector.dockStart, this.connector.startDir);
-      var { x: dockEndX, y: dockEndY, dx: endX, dy: endY } = this.dockToPoints(this.connector.dockEnd, this.connector.endDir);
-    }
-    // Docked -> Undocked
-    else if(this.connector.dockStart && !this.connector.dockEnd) {
-      var { x: dockStartX, y: dockStartY, dx: startX, dy: startY } = this.dockToPoints(this.connector.dockStart, this.connector.startDir);
-    }
-    // Undocked -> Docked
-    else {
-      var { x: dockEndX, y: dockEndY, dx: endX, dy: endY } = this.dockToPoints(this.connector.dockEnd, this.connector.endDir);
-    }
+      // Undocked -> Undocked
+      if(!this.connector.dockStart && !this.connector.dockEnd) {
+      }
+      // Docked -> Docked
+      else if(this.connector.dockStart && this.connector.dockEnd) {
+        var { x: dockStartX, y: dockStartY, dx: startX, dy: startY } = this.dockToPoints(this.connector.dockStart, this.connector.startDir);
+        var { x: dockEndX, y: dockEndY, dx: endX, dy: endY } = this.dockToPoints(this.connector.dockEnd, this.connector.endDir);
+      }
+      // Docked -> Undocked
+      else if(this.connector.dockStart && !this.connector.dockEnd) {
+        var { x: dockStartX, y: dockStartY, dx: startX, dy: startY } = this.dockToPoints(this.connector.dockStart, this.connector.startDir);
+      }
+      // Undocked -> Docked
+      else {
+        var { x: dockEndX, y: dockEndY, dx: endX, dy: endY } = this.dockToPoints(this.connector.dockEnd, this.connector.endDir);
+      }
 
-    // Docked -> undocked
-    if(!this.connector.dockStart && !this.connector.dockEnd) {
-      canvas.moveTo(startX, startY);
-      canvas.lineTo(endX, endY);
-    }
-
-    // Docked to docked:
-    else if(this.connector.dockStart && this.connector.dockEnd) {
-      canvas.moveTo(dockStartX, dockStartY);
-      canvas.lineTo(startX, startY);
-      if(this.connector.isCurve) {
-        let dist = Math.sqrt((endX-startX)*(endX-startX) + (endY-startY)*(endY-startY)) * this.connector.curveStrength;
-        let cp1x = startX + Direction.toCardinalVector(this.connector.startDir).x * dist;
-        let cp1y = startY + Direction.toCardinalVector(this.connector.startDir).y * dist;
-        let cp2x = endX + Direction.toCardinalVector(this.connector.endDir).x * dist;
-        let cp2y = endY + Direction.toCardinalVector(this.connector.endDir).y * dist;
-        canvas.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, endX, endY);
-      } else {
+      // Docked -> undocked
+      if(!this.connector.dockStart && !this.connector.dockEnd) {
+        canvas.moveTo(startX, startY);
         canvas.lineTo(endX, endY);
       }
-      canvas.lineTo(dockEndX, dockEndY);    
-    }
+
+      // Docked to docked:
+      else if(this.connector.dockStart && this.connector.dockEnd) {
+        canvas.moveTo(dockStartX, dockStartY);
+        canvas.lineTo(startX, startY);
+        if(this.connector.isCurve) {
+          let dist = Math.sqrt((endX-startX)*(endX-startX) + (endY-startY)*(endY-startY)) * this.connector.curveStrength;
+          let cp1x = startX + Direction.toCardinalVector(this.connector.startDir).x * dist;
+          let cp1y = startY + Direction.toCardinalVector(this.connector.startDir).y * dist;
+          let cp2x = endX + Direction.toCardinalVector(this.connector.endDir).x * dist;
+          let cp2y = endY + Direction.toCardinalVector(this.connector.endDir).y * dist;
+          canvas.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, endX, endY);
+        } else {
+          canvas.lineTo(endX, endY);
+        }
+        canvas.lineTo(dockEndX, dockEndY);    
+      }
     
-    // Docked to undocked:
-    else if(this.connector.dockStart && !this.connector.dockEnd) {
-      canvas.moveTo(dockStartX, dockStartY);
-      canvas.lineTo(startX, startY);
+      // Docked to undocked:
+      else if(this.connector.dockStart && !this.connector.dockEnd) {
+        canvas.moveTo(dockStartX, dockStartY);
+        canvas.lineTo(startX, startY);
 
-      if(this.connector.isCurve) {
-        let dist = Math.sqrt((endX-startX)*(endX-startX) + (endY-startY)*(endY-startY)) * this.connector.curveStrength;
-        let cp1x = startX + Direction.toCardinalVector(this.connector.startDir).x * dist;
-        let cp1y = startY + Direction.toCardinalVector(this.connector.startDir).y * dist;      
-        canvas.quadraticCurveTo(cp1x, cp1y, endX, endY);
-      } else {
-        canvas.lineTo(endX, endY);
-      }
-    }
-
-    // Undocked to docked:
-    else {
-      canvas.moveTo(startX, startY);
-
-      if(this.connector.isCurve) {
-        let dist = Math.sqrt((endX-startX)*(endX-startX) + (endY-startY)*(endY-startY)) * this.connector.curveStrength;
-        let cp1x = endX + Direction.toCardinalVector(this.connector.endDir).x * dist;
-        let cp1y = endY + Direction.toCardinalVector(this.connector.endDir).y * dist;      
-        canvas.quadraticCurveTo(cp1x, cp1y, endX, endY);
-      } else {
-        canvas.lineTo(endX, endY);
+        if(this.connector.isCurve) {
+          let dist = Math.sqrt((endX-startX)*(endX-startX) + (endY-startY)*(endY-startY)) * this.connector.curveStrength;
+          let cp1x = startX + Direction.toCardinalVector(this.connector.startDir).x * dist;
+          let cp1y = startY + Direction.toCardinalVector(this.connector.startDir).y * dist;      
+          canvas.quadraticCurveTo(cp1x, cp1y, endX, endY);
+        } else {
+          canvas.lineTo(endX, endY);
+        }
       }
 
-      canvas.lineTo(dockEndX, dockEndY);
+      // Undocked to docked:
+      else {
+        canvas.moveTo(startX, startY);
+
+        if(this.connector.isCurve) {
+          let dist = Math.sqrt((endX-startX)*(endX-startX) + (endY-startY)*(endY-startY)) * this.connector.curveStrength;
+          let cp1x = endX + Direction.toCardinalVector(this.connector.endDir).x * dist;
+          let cp1y = endY + Direction.toCardinalVector(this.connector.endDir).y * dist;      
+          canvas.quadraticCurveTo(cp1x, cp1y, endX, endY);
+        } else {
+          canvas.lineTo(endX, endY);
+        }
+
+        canvas.lineTo(dockEndX, dockEndY);
+      }
+
     }
 
     // Stroke path with wide, nearly transparent background (for selection purposes):
@@ -471,8 +498,27 @@ export class ConnectorView extends View {
     this.drawConnectorHandle(canvas, x, y, mouseX, mouseY);
     var { x, y } = this.getEndHandleLocation();
     this.drawConnectorHandle(canvas, x, y, mouseX, mouseY);
+    this.connector.vertices.forEach((v) => this.drawVertexHandle(canvas, v.x, v.y, mouseX, mouseY));
     
     canvas.restore();
+  }
+
+  // Bends have square handles (ends have round ones).
+  private drawVertexHandle(canvas: IScreen, x: number, y: number, mouseX: number, mouseY: number) {
+    const size = Values.DIMEN_CONNECTOR_HANDLE;
+    const over = Math.abs(mouseX - x) <= size && Math.abs(mouseY - y) <= size;
+    canvas
+      .fillStyle(over ? Values.COLOR_CONNECTOR_HIGHLIGHT : Values.COLOR_CONNECTOR)
+      .beginPath()
+      .moveTo(x - size, y - size)
+      .fillRect(x - size, y - size, size * 2, size * 2)
+      .strokeRect(x - size, y - size, size * 2, size * 2);
+  }
+
+  // The index of the bend whose handle is at (x, y), or -1.
+  findVertexHandle(x: number, y: number): number {
+    const size = Values.DIMEN_CONNECTOR_HANDLE;
+    return this.connector.vertices.findIndex((v) => Math.abs(x - v.x) <= size && Math.abs(y - v.y) <= size);
   }
 
   isIn(x: number, y: number, width: number, height: number) {
@@ -492,7 +538,8 @@ export class ConnectorView extends View {
   isEnclosedBy(contains: (x: number, y: number) => boolean): boolean {
     const start = this.getStartHandleLocation();
     const end = this.getEndHandleLocation();
-    return contains(start.x, start.y) && contains(end.x, end.y);
+    return contains(start.x, start.y) && contains(end.x, end.y)
+      && this.connector.vertices.every((v) => contains(v.x, v.y));
   }
 
   getStartHandleLocation() {

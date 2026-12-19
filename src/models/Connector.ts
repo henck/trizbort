@@ -25,6 +25,9 @@ export class Connector extends Model {
   private _curveStrength: number;   // own curve strength; if not set, the map default
   private _stalk: number;           // own stalk length; if not set, the map default
   private _labelDistance: number;   // own label distance; if not set, the map default
+  // Bends between the start and the end, in map coordinates. With bends,
+  // the connector runs in straight lines from start to bend(s) to end.
+  private _vertices: { x: number, y: number }[];
 
   constructor(settings: MapSettings) {
     super();
@@ -41,6 +44,7 @@ export class Connector extends Model {
     this._endType = ConnectorType.Default;
     this._startLabel = '';
     this._endLabel = '';
+    this._vertices = [];
   }
 
   /**
@@ -278,6 +282,44 @@ export class Connector extends Model {
     if(!this.isDoubleDocked()) return;
     [this.dockEnd, this.dockStart]  = [this.dockStart, this.dockEnd];
     [this.endDir, this.startDir] = [this.startDir, this.endDir];
+    this._vertices = this.vertices.slice().reverse();
+  }
+
+  /**
+   * The connector's bends, from start to end (map coordinates).
+   */
+  get vertices(): { x: number, y: number }[] {
+    return this._vertices ?? [];
+  }
+
+  hasVertices(): boolean {
+    return this.vertices.length > 0;
+  }
+
+  /**
+   * Insert a bend at (x, y), so that it becomes bend number `index`.
+   */
+  addVertex(index: number, x: number, y: number) {
+    this._vertices = this.vertices.slice();
+    this._vertices.splice(index, 0, { x, y });
+    this.setDirty();
+  }
+
+  moveVertex(index: number, x: number, y: number) {
+    if(!this.vertices[index]) return;
+    this._vertices = this.vertices.slice();
+    this._vertices[index] = { x, y };
+    this.setDirty();
+  }
+
+  removeVertex(index: number) {
+    this._vertices = this.vertices.filter((v, i) => i != index);
+    this.setDirty();
+  }
+
+  clearVertices() {
+    this._vertices = [];
+    this.setDirty();
   }
 
   isDoubleDocked() {
@@ -301,5 +343,20 @@ export class Connector extends Model {
   }
   clone(): Model {
     return this.cloneToTarget(new Connector(new MapSettings()));
-  }  
+  }
+
+  protected cloneToTargetField(target: Model, key: string) {
+    switch(key) {
+      // The clone is docked to the same rooms (the caller may redock it).
+      case '_dockStart':
+      case '_dockEnd':
+        (target as any)[key] = (this as any)[key];
+        break;
+      case '_vertices':
+        (target as any)[key] = this.vertices.map((v) => ({ x: v.x, y: v.y }));
+        break;
+      default:
+        super.cloneToTargetField(target, key);
+    }
+  }
 }

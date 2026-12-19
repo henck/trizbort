@@ -37,7 +37,12 @@ export function connectorPolyline(conn: Connector): Pt[] {
   if(conn.dockEnd) end = stalkEnd(conn.dockEnd, conn.endDir, stalk);
   pts.push(start);
 
-  if(conn.isCurve && (conn.dockStart || conn.dockEnd)) {
+  // Bends: straight lines from start to bend(s) to end.
+  if(conn.hasVertices()) {
+    conn.vertices.forEach((v) => pts.push({ x: v.x, y: v.y }));
+    pts.push(end);
+  }
+  else if(conn.isCurve && (conn.dockStart || conn.dockEnd)) {
     const dist = Math.hypot(end.x - start.x, end.y - start.y) * conn.curveStrength;
     if(conn.dockStart && conn.dockEnd) {
       const v1 = Direction.toCardinalVector(conn.startDir), v2 = Direction.toCardinalVector(conn.endDir);
@@ -65,6 +70,60 @@ export function connectorPolyline(conn: Connector): Pt[] {
 
   if(conn.dockEnd) pts.push(conn.dockEnd.directionToPos(conn.endDir, false));
   return pts;
+}
+
+//
+// The part of a connector with bends between its stalks: from the start
+// (the end of the start stalk, or the loose start) through the bends to the
+// end. Arrows, labels and the name are placed along it.
+//
+export function connectorMiddle(conn: Connector): Pt[] {
+  const start = conn.dockStart ? stalkEnd(conn.dockStart, conn.startDir, conn.stalk) : { x: conn.startX, y: conn.startY };
+  const end = conn.dockEnd ? stalkEnd(conn.dockEnd, conn.endDir, conn.stalk) : { x: conn.endX, y: conn.endY };
+  return [start, ...conn.vertices.map((v) => ({ x: v.x, y: v.y })), end];
+}
+
+//
+// The point at fraction t (0-1) of a polyline's length, with the angle of
+// the line there.
+//
+export function pointAlong(pts: Pt[], t: number): { x: number, y: number, a: number } {
+  let total = 0;
+  for(let i = 1; i < pts.length; i++) total += Math.hypot(pts[i].x - pts[i-1].x, pts[i].y - pts[i-1].y);
+  let dist = total * t;
+  for(let i = 1; i < pts.length; i++) {
+    const a = pts[i-1], b = pts[i];
+    const len = Math.hypot(b.x - a.x, b.y - a.y);
+    if(len == 0) continue;
+    if(dist <= len || i == pts.length - 1) {
+      const f = Math.min(1, dist / len);
+      return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, a: Math.atan2(b.y - a.y, b.x - a.x) };
+    }
+    dist -= len;
+  }
+  const p = pts[0];
+  return { x: p.x, y: p.y, a: 0 };
+}
+
+//
+// Where a new bend at (x, y) belongs: the index among the connector's bends
+// of the part of the line nearest to (x, y).
+//
+export function vertexInsertIndex(conn: Connector, x: number, y: number): number {
+  const pts = connectorMiddle(conn);
+  let best = 0, bestDist = Infinity;
+  for(let i = 1; i < pts.length; i++) {
+    const d = distanceToSegment(x, y, pts[i-1], pts[i]);
+    if(d < bestDist) { bestDist = d; best = i - 1; }
+  }
+  return best;
+}
+
+function distanceToSegment(x: number, y: number, a: Pt, b: Pt): number {
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const len2 = dx * dx + dy * dy;
+  const t = len2 == 0 ? 0 : Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / len2));
+  return Math.hypot(x - (a.x + dx * t), y - (a.y + dy * t));
 }
 
 function bounds(pts: Pt[]) {

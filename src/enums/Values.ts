@@ -42,6 +42,9 @@ export class Values {
   // Smaller than the snap distance, because inside the room the same area
   // can no longer be used to grab and move the room.
   static readonly DIMEN_CONNECTOR_GRAB = 5;
+  // A dragged connector bend lines up with the points before and after it
+  // when within this distance (in screen pixels) of their x or y.
+  static readonly DIMEN_VERTEX_ALIGN = 8;
   static readonly DIMEN_CONNECTOR_WIDE = 20;
   static readonly DIMEN_NOTE_FOLD = 15;
 

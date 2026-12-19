@@ -328,6 +328,14 @@ export class MenuPanel extends Panel {
                   <td>Create room down</td>
                 </tr>
                 <tr>
+                  <td><kbd>Shift</kbd> <svg class="mouse"><use href="icons.svg#mouse-left"></use></svg> connector</td>
+                  <td>Add bend (drag to move)</td>
+                </tr>
+                <tr>
+                  <td><kbd>Shift</kbd> <svg class="mouse"><use href="icons.svg#mouse-left"></use></svg> bend</td>
+                  <td>Remove bend</td>
+                </tr>
+                <tr>
                   <td><kbd>Ctrl/⌘</kbd><kbd>1</kbd></td>
                   <td>Add room</td>
                 </tr>        
