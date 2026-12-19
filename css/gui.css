@@ -198,19 +198,22 @@ button.hamburger {
   fill: #e00000;
 }
 
-/* Validation mode: list of problems found on the map, bottom right (by its
-   status bar button, and clear of the guide on the left). */
+/* Validation mode: list of problems found on the map, top left, just under
+   the tool bar (#toolpanel in css/panel.css). */
 #validation-panel {
   display: none;
   position: absolute;
-  right: 28px;
-  bottom: calc(var(--status-height) + 20px);
+  /* #editor starts under the header; the tool bar ends 88px below that. */
+  left: 32px;
+  top: 100px;
   width: 340px;
-  max-height: 40%;
+  max-height: calc(100% - 100px - var(--status-height) - 20px);
   flex-direction: column;
-  background: var(--color-bg-light, #fff);
+  /* Border, shadow and rounding as the tool bar above it (css/panel.css). */
+  background: #fff;
   border-radius: 4px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  border: var(--border-panel);
+  box-shadow: var(--shadow-panel);
   z-index: 800;
   font-size: 80%;
 
